@@ -29,6 +29,11 @@ config ARCH_GUMSTIX
 	  Say Y here if you intend to run this kernel on a
 	  Gumstix Full Function Minature Computer.
 
+config ARCH_MP900C
+	bool "NEC MobilePro900C"
+	depends on ARCH_PXA
+	select PXA25x
+			
 config ARCH_LUBBOCK
 	bool "Intel DBPXA250 Development Platform"
 	select PXA25x

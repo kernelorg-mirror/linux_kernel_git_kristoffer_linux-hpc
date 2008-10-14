@@ -112,7 +112,7 @@ static int __devinit jornada720_kbd_probe(struct platform_device *pdev)
 	jornadakbd->input = input_dev;
 
 	input_dev->evbit[0] = BIT(EV_KEY) | BIT(EV_REP);
-	input_dev->name = "HP Jornada 720 keyboard";
+	input_dev->name = "HP Jornada 7xx Keyboard";
 	input_dev->phys = "jornadakbd/input0";
 	input_dev->keycode = jornadakbd->keymap;
 	input_dev->keycodesize = sizeof(unsigned short);

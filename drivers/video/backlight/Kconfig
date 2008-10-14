@@ -97,6 +97,14 @@ config BACKLIGHT_HP680
 	  If you have a HP Jornada 680, say y to enable the
 	  backlight driver.
 
+config BACKLIGHT_HP7XX
+	tristate "HP Jornada 7xx LCD/Backlight Driver"
+	depends on BACKLIGHT_CLASS_DEVICE && SA1100_JORNADA720
+	default y
+	help
+	  If you have a HP Jornada 710/720/728, say y to enable
+	  the LCD/BL driver.
+
 config BACKLIGHT_PROGEAR
 	tristate "Frontpath ProGear Backlight Driver"
 	depends on BACKLIGHT_CLASS_DEVICE && PCI && X86

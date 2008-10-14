@@ -137,6 +137,8 @@ static struct irqaction irq0 = {
 int __init setup_hd64461(void)
 {
 	int i;
+	unsigned char cscier;
+
 
 	if (!MACH_HD64461)
 		return 0;
@@ -159,9 +161,18 @@ int __init setup_hd64461(void)
 	setup_irq(CONFIG_HD64461_IRQ, &irq0);
 
 #ifdef CONFIG_HD64461_ENABLER
-	printk(KERN_INFO "HD64461: enabling PCMCIA devices\n");
+	printk(KERN_INFO "HD64461: enabling pcmcia slot 1 (storage)\n");
 	outb(0x4c, HD64461_PCC1CSCIER);
 	outb(0x00, HD64461_PCC1CSCR);
+#endif
+
+#ifdef CONFIG_HD64461_PCMCIA
+	printk(KERN_INFO "HD64461: enabling pcmcia slot 0 (io / storage)\n");
+	
+	cscier = HD64461_PCCCSCIER_IREQE_FALLING | HD64461_PCCCSCIER_RE |
+		 HD64461_PCCCSCIER_SCE | HD64461_PCCCSCIER_CDE;
+		 
+	outb(cscier, HD64461_PCC0CSCIER);
 #endif
 
 	return 0;

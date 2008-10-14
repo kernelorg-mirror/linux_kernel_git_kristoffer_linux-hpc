@@ -1,6 +1,7 @@
 /*
  * bios-less APM driver for hp680
  *
+ * Copyright 2008 (c) Kristoffer Ericson <kristoffer.ericson@gmail.com>
  * Copyright 2005 (c) Andriy Skulysh <askulysh@gmail.com>
  * Copyright 2008 (c) Kristoffer Ericson <kristoffer.ericson@gmail.com>
  *
@@ -80,6 +81,8 @@ static irqreturn_t hp6x0_apm_interrupt(int irq, void *dev)
 
 	return IRQ_HANDLED;
 }
+
+extern void (*apm_get_power_status)(struct apm_power_info *);
 
 static int __init hp6x0_apm_init(void)
 {

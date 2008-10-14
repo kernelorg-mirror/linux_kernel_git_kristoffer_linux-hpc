@@ -101,6 +101,13 @@ config SA1100_JORNADA720
 	  handheld computer.  See <http://www.hp.com/jornada/products/720>
 	  for details.
 
+config SA1100_JORNADA720_FLASHROM
+	bool "HP Jornada 720 FlashRom"
+	depends on SA1100_JORNADA720
+	help
+	  Say Y here if you want to build a kernel for the HP Jornada 720
+	  with an added flashrom board.
+
 config SA1100_JORNADA720_SSP
 	bool "HP Jornada 720 Extended SSP driver"
 	select SA1100_SSP
@@ -110,6 +117,12 @@ config SA1100_JORNADA720_SSP
 	  want to access devices connected to the MCU. Those include the
 	  keyboard, touchscreen, backlight and battery. This driver also activates
 	  the generic SSP which it extends.
+
+config SA1100_JORNADA720_APM
+	bool "HP Jornada720 APM Support"
+	depends on SA1100_JORNADA720 && SA1100_JORNADA720
+	help
+	  Say Y here if you want battery status and other APM features.
 
 config SA1100_HACKKIT
 	bool "HackKit Core CPU Board"

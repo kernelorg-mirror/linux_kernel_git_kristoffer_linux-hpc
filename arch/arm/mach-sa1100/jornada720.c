@@ -43,6 +43,8 @@
 /* line 110 of HP's doc */
 #define TUCR_VAL	0x20000400
 
+#define SBI_SKCR	__REG(SA1111_VBASE)
+
 /* memory space (line 52 of HP's doc) */
 #define SA1111REGSTART	0x40000000
 #define SA1111REGLEN	0x00001fff
@@ -51,6 +53,8 @@
 #define EPSONFBSTART	0x48200000
 /* 512kB framebuffer */
 #define EPSONFBLEN	512*1024
+
+extern void sa1110_mb_disable(void);
 
 static struct s1d13xxxfb_regval s1d13xxxfb_initregs[] = {
 	/* line 344 of HP's doc */
@@ -226,32 +230,60 @@ static struct platform_device jornada_ssp_device = {
 	.id             = -1,
 };
 
+static struct platform_device jornada_bllcd_device = {
+	.name		= "jornada_bllcd",
+	.id		= -1,
+};
+
+static struct platform_device jornada_kbd_device = {
+	.name		= "jornada720_kbd",
+	.id		= -1,
+};
+
+static struct platform_device jornada_ts_device = {
+	.name		= "jornada_ts",
+	.id		= -1,
+};
+
+static struct platform_device jornada_apm_device = {
+	.name		= "jornada_apm",
+	.id		= -1,
+};
+
 static struct platform_device *devices[] __initdata = {
 	&sa1111_device,
-#ifdef CONFIG_SA1100_JORNADA720_SSP
 	&jornada_ssp_device,
-#endif
 	&s1d13xxxfb_device,
+	&jornada_bllcd_device,
+	&jornada_kbd_device,
+	&jornada_ts_device,
+	&jornada_apm_device,
 };
 
 static int __init jornada720_init(void)
 {
 	int ret = -ENODEV;
 
-	if (machine_is_jornada720()) {
-		/* we want to use gpio20 as input to drive the clock of our uart 3 */
-		GPDR |= GPIO_GPIO20;	/* Clear gpio20 pin as input */
-		TUCR = TUCR_VAL;
-		GPSR = GPIO_GPIO20;	/* start gpio20 pin */
-		udelay(1);
-		GPCR = GPIO_GPIO20;	/* stop gpio20 */
-		udelay(1);
-		GPSR = GPIO_GPIO20;	/* restart gpio20 */
-		udelay(20);		/* give it some time to restart */
+	printk(KERN_INFO "HP Jornada 710/720/728 Machine Init\n");
 
-		ret = platform_add_devices(devices, ARRAY_SIZE(devices));
-	}
+	/* we want to use gpio20 as input to drive the clock of our uart 3 */
+	GPDR |= GPIO_GPIO20;	/* Clear gpio20 pin as input */
+	TUCR = TUCR_VAL;
+	GPSR = GPIO_GPIO20;	/* start gpio20 pin */
+	udelay(10);
+	GPCR = GPIO_GPIO20;	/* stop gpio20 */
+	udelay(10);
+	GPSR = GPIO_GPIO20;	/* restart gpio20 */
+	udelay(40);		/* give it some time to restart */
+#ifdef CONFIG_SA1100_JORNADA720_FLASHROM
+	SBI_SKCR = SKCR_OE_EN | SKCR_PLL_BYPASS | SKCR_RDYEN | SKCR_RCLKEN;
+	mdelay(100);
 
+	/* Need to disable this so we dont get frozen at dma sa1111 configuring */
+	sa1110_mb_disable();
+#endif
+	ret = platform_add_devices(devices, ARRAY_SIZE(devices));
+	
 	return ret;
 }
 
@@ -285,6 +317,7 @@ static void __init jornada720_map_io(void)
 	sa1100_register_uart(1, 1);
 }
 
+#ifdef CONFIG_SA1100_JORNADA720_FLASHROM
 static struct mtd_partition jornada720_partitions[] = {
 	{
 		.name		= "JORNADA720 boot firmware",
@@ -338,7 +371,7 @@ static struct flash_platform_data jornada720_flash_data = {
 
 static struct resource jornada720_flash_resource = {
 	.start		= SA1100_CS0_PHYS,
-	.end		= SA1100_CS0_PHYS + SZ_32M - 1,
+	.end		= SA1100_CS0_PHYS + SZ_64M - 1,
 	.flags		= IORESOURCE_MEM,
 };
 
@@ -346,6 +379,7 @@ static void __init jornada720_mach_init(void)
 {
 	sa11x0_set_flash_data(&jornada720_flash_data, &jornada720_flash_resource, 1);
 }
+#endif
 
 MACHINE_START(JORNADA720, "HP Jornada 720")
 	/* Maintainer: Kristoffer Ericson <Kristoffer.Ericson@gmail.com> */
@@ -355,5 +389,7 @@ MACHINE_START(JORNADA720, "HP Jornada 720")
 	.map_io		= jornada720_map_io,
 	.init_irq	= sa1100_init_irq,
 	.timer		= &sa1100_timer,
+#ifdef CONFIG_JORNADA720_FLASHROM
 	.init_machine	= jornada720_mach_init,
+#endif
 MACHINE_END

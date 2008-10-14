@@ -2,6 +2,7 @@
 #define __ASM_SH_HP6XX_H
 
 /*
+ * Copyright (C) 2008 Kristoffer Ericson
  * Copyright (C) 2003, 2004, 2005  Andriy Skulysh
  *
  * This file is subject to the terms and conditions of the GNU General Public
@@ -17,6 +18,7 @@
 #define DAC_LCD_BRIGHTNESS	0
 #define DAC_SPEAKER_VOLUME	1
 
+#define PGDR			0xa400012c
 #define PGDR_OPENED		0x01
 #define PGDR_MAIN_BATTERY_OUT	0x04
 #define PGDR_PLAY_BUTTON	0x08
@@ -28,6 +30,9 @@
 #define PJDR_LED_BLINK		0x02
 
 #define PKDR_LED_GREEN		0x10
+
+/* HP Palmtop 620lx/660lx speaker on/off */
+#define PKDR_SPEAKER		0x20
 
 #define SCPDR_TS_SCAN_ENABLE	0x20
 #define SCPDR_TS_SCAN_Y		0x02
@@ -42,6 +47,7 @@
 #define ADC_CHANNEL_BACKUP	4
 #define ADC_CHANNEL_CHARGE	5
 
+/* HP Jornada 680/690 speaker on/off */
 #define HD64461_GPADR_SPEAKER	0x01
 #define HD64461_GPADR_PCMCIA0	(0x02|0x08)
 

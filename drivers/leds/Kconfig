@@ -98,7 +98,9 @@ config LEDS_COBALT_RAQ
 
 config LEDS_HP6XX
 	tristate "LED Support for the HP Jornada 6xx"
+	bool "LED Support for the HP Jornada 6xx"
 	depends on LEDS_CLASS && SH_HP6XX
+	select LEDS_TRIGGERS
 	help
 	  This option enables led support for the handheld
 	  HP Jornada 620/660/680/690.
