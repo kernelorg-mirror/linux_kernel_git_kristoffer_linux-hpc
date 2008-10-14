@@ -53,6 +53,10 @@ config I2C_ALGO8XX
 	tristate "MPC8xx CPM I2C interface"
 	depends on 8xx && I2C
 
+config I2C_ALGOVOYAGER
+	tristate "Silicon Motion Voyager GX Algorithm"
+	depends on SH_RTS7751R2D && I2C
+
 config I2C_ALGO_SIBYTE
 	tristate "SiByte SMBus interface"
 	depends on SIBYTE_SB1xxx_SOC && I2C

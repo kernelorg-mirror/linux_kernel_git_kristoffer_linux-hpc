@@ -1,7 +1,7 @@
 /*
  *  Backlight Driver for HP Jornada 680
  *
- *  Copyright (c) 2005 Andriy Skulysh
+ *  Copyright (c) 2005 Andriy Skulysh 
  *
  *  Based on Sharp's Corgi Backlight Driver
  *
@@ -20,7 +20,7 @@
 
 #include <asm/cpu/dac.h>
 #include <asm/hp6xx/hp6xx.h>
-#include <asm/hd64461/hd64461.h>
+#include <asm/hd64461.h>
 
 #define HP680_MAX_INTENSITY 255
 #define HP680_DEFAULT_INTENSITY 10
@@ -64,7 +64,6 @@ static void hp680bl_send_intensity(struct backlight_device *bd)
 	current_intensity = intensity;
 }
 
-
 #ifdef CONFIG_PM
 static int hp680bl_suspend(struct platform_device *dev, pm_message_t state)
 {
@@ -101,6 +100,8 @@ static struct backlight_properties hp680bl_data = {
 	.get_brightness = hp680bl_get_intensity,
 	.update_status  = hp680bl_set_intensity,
 };
+
+static struct backlight_device *hp680_backlight_device;
 
 static int __init hp680bl_probe(struct platform_device *dev)
 {
@@ -163,6 +164,6 @@ static void __exit hp680bl_exit(void)
 module_init(hp680bl_init);
 module_exit(hp680bl_exit);
 
-MODULE_AUTHOR("Andriy Skulysh <askulysh@image.kiev.ua>");
+MODULE_AUTHOR("Andriy Skulysh <askulysh@gmail.com>");
 MODULE_DESCRIPTION("HP Jornada 680 Backlight Driver");
 MODULE_LICENSE("GPL");

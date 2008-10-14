@@ -737,6 +737,22 @@ config RTC
 	  To compile this driver as a module, choose M here: the
 	  module will be called rtc.
 
+config SH03_RTC
+	tristate "Enhanced Real Time Clock (SH03) Support"
+	depends on SH_SH03
+
+config RS5C313_RTC
+	tristate "RICHO RS5C313 RTC Support for LANDISK"
+	depends on SH_LANDISK
+	help
+	  Selecting this option will support RICHO RS5C313 RTC for LANDISK.
+
+config RTC_9701JE
+	tristate "EPSON RTC-9701JE support"
+	depends on SH_RTS7751R2D
+	help
+	  Selecting this option will support EPSON RTC-9701JE.
+
 config SGI_DS1286
 	tristate "SGI DS1286 RTC support"
 	depends on SGI_IP22

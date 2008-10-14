@@ -104,7 +104,7 @@ static int rtc_irq = PCI_IRQ_NONE;
 #endif
 
 #ifdef RTC_IRQ
-static int rtc_has_irq = 1;
+static int rtc_has_irq = RTC_IRQ;
 #endif
 
 #ifndef CONFIG_HPET_EMULATE_RTC

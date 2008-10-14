@@ -1442,10 +1442,10 @@ static void unexpected_intr (int irq, ide_hwgroup_t *hwgroup)
 				++count;
 				if (time_after(jiffies, last_msgtime + HZ)) {
 					last_msgtime = jiffies;
-					printk(KERN_ERR "%s%s: unexpected interrupt, "
-						"status=0x%02x, count=%ld\n",
-						hwif->name,
-						(hwif->next==hwgroup->hwif) ? "" : "(?)", stat, count);
+					//printk(KERN_ERR "%s%s: unexpected interrupt, "
+					//	"status=0x%02x, count=%ld\n",
+					//	hwif->name,
+					//	(hwif->next==hwgroup->hwif) ? "" : "(?)", stat, count);
 				}
 			}
 		}

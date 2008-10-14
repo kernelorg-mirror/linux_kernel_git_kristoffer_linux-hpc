@@ -49,6 +49,15 @@ MODULE_PARM_DESC(pwr_irqs_off, "Force IRQs off during power-on of slot. Use only
 #define to_cycles(ns)	((ns)/120)
 #define to_ns(cycles)	((cycles)*120)
 
+#if defined(CONFIG_SH_HS7751RVOIP) || defined(CONFIG_SH_RTS7751R2D) || defined(CONFIG_SH_R7780RP)
+#define PCI_CB_SYSTEM_CONTROL	0x80	/* System Control Register */
+#define PCI_CB_MULTIFUNCTION	0x8c	/* Multifunction Routing Register */
+#define PCI_CB_RETRY_STATUS	0x90	/* Retry Status Register */
+#define PCI_CB_CARD_CONTROL	0x91	/* Card Control Register */
+#define PCI_CB_DEVICE_CONTROL	0x92	/* Device Control Register */
+#define PCI_CB_DIAGNOSTIC	0x93	/* Diagnostic Register */
+#endif
+
 /**
  * yenta PCI irq probing.
  * currently only used in the TI/EnE initialization code
@@ -511,7 +520,12 @@ static int yenta_sock_init(struct pcmcia_socket *sock)
 {
 	struct yenta_socket *socket = container_of(sock, struct yenta_socket, socket);
 
+#if defined(CONFIG_SH_HS7751RVOIP) || defined(CONFIG_SH_RTS7751R2D) || defined(CONFIG_SH_R7780RP)
+	exca_writeb(socket, I365_GBLCTL, I365_GBL_CSC_LEV | I365_GBL_IRQ_0_LEV);
+	exca_writeb(socket, I365_INTCTL, I365_INTR_ENA);
+#else
 	exca_writeb(socket, I365_GBLCTL, 0x00);
+#endif
 	exca_writeb(socket, I365_GENCTL, 0x00);
 
 	/* Redo card voltage interrogation */
@@ -996,6 +1010,38 @@ static void yenta_config_init(struct yenta_socket *socket)
 	bridge &= ~(CB_BRIDGE_CRST | CB_BRIDGE_PREFETCH1 | CB_BRIDGE_ISAEN | CB_BRIDGE_VGAEN);
 	bridge |= CB_BRIDGE_PREFETCH0 | CB_BRIDGE_POSTEN;
 	config_writew(socket, CB_BRIDGE_CONTROL, bridge);
+#if defined(CONFIG_SH_HS7751RVOIP) || defined(CONFIG_SH_RTS7751R2D) || defined(CONFIG_SH_R7780RP)
+	/* System Contro Register
+	 *	SER_STEP=00, INTRTIE=1, RSVD=0, P2CCLK=1,
+	 *	SMIROUTE=0, SMISTATUS=0, SMIENB=0, RSVD=0,
+	 *	CBRSVD=0, VCCPROT=0, REDUCEZV=0, RSVD=0100,
+	 *	MRBURSTD=1, MRBURSTU=1, SOCACTIV=0, RSVD=1,
+	 *	PWRSTREAM=0, DELAYUP=0, DELAYCOWN=0, INTERROGATE=0,
+	 *	RSVD=0, PWRSAVINGS=1, SUBSYSRW=1, CB_DPAR=0,
+	 *	RSVD=0, EXCAPOWER=0, KEEPCLK=0, RIMUX=0
+	 */
+	config_writel(socket, PCI_CB_SYSTEM_CONTROL, 0x28449060);
+	/* Retry Status Register
+	 *	PCIRETRY=0, CBRETRY=0, TEXP_CBB=0, RSVD=0,
+	 *	TEXP_CBA=0, RSVD=0, TEXP_PCI=0, RSVD=0
+	 */
+	config_writeb(socket, PCI_CB_RETRY_STATUS, 0x00);
+	/* Device Control Register
+	 *	SKTPWR_LOCK=0, 3VCAPABLE=1, IO16V2=1, RSVD=0,
+	 *	TEST=0, INTMODE=01, RSVD=0
+	 */
+	config_writeb(socket, PCI_CB_DEVICE_CONTROL, 0x62);
+	/* Siagnostic Register
+	 *	TRUE_VAL=0, RSVD=1, CSC=0, DIAG4=0,
+	 *	DIAG3=0, DIAG2=0, DIAG1=0, STDZVEN=0
+	 */
+	config_writeb(socket, PCI_CB_DIAGNOSTIC, 0x40);
+	/* Multifucntion Routing Register
+	 *	RSVD=0000, MFUNC6=0000, MFUNC5=0000, MFUNC4=0000,
+	 *	MFUNC3=0001, MFUNC2=0000, MFUNC1=0000, MFUNC0=0010
+	 */
+	config_writel(socket, PCI_CB_MULTIFUNCTION, 0x00001002);
+#endif
 }
 
 /*

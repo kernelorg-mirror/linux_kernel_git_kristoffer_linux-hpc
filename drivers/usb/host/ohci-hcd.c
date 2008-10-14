@@ -878,7 +878,9 @@ MODULE_AUTHOR (DRIVER_AUTHOR);
 MODULE_DESCRIPTION (DRIVER_INFO);
 MODULE_LICENSE ("GPL");
 
-#ifdef CONFIG_PCI
+#ifdef CONFIG_USB_SM501
+#include "ohci-voyagergx.c"
+#elif defined(CONFIG_PCI)
 #include "ohci-pci.c"
 #endif
 
@@ -923,6 +925,7 @@ MODULE_LICENSE ("GPL");
       || defined (CONFIG_SOC_AU1X00) \
       || defined (CONFIG_USB_OHCI_HCD_PPC_SOC) \
       || defined (CONFIG_ARCH_AT91RM9200) \
+      || defined (CONFIG_USB_SM501) \
 	)
 #error "missing bus glue for ohci-hcd"
 #endif

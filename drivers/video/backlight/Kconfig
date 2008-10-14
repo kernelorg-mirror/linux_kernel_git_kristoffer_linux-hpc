@@ -51,10 +51,20 @@ config BACKLIGHT_CORGI
 	  backlight driver.
 
 config BACKLIGHT_HP680
-	tristate "HP Jornada 680 Backlight Driver"
+	tristate "HP Jornada 680 Backlight Driver "
 	depends on BACKLIGHT_DEVICE && SH_HP6XX
 	default y
 	help
 	  If you have a HP Jornada 680, say y to enable the
 	  backlight driver.
 
+config BACKLIGHT_JORNADA720
+	tristate "HP Jornada 720 Backlight Driver"
+	depends on BACKLIGHT_DEVICE && SA1100_JORNADA720_MCU
+	default y
+	help
+	  If you have a HP Jornada 7xx, say y to enable the
+	  backlight driver.
+	  
+	  To compile this driver as a module, choose M here: the
+	  module will be called jornada720_bl.

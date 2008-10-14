@@ -12,14 +12,14 @@
 #undef INTC_IPRC
 #undef INTC_IPRD
 
-#undef DMTE0_IRQ
-#undef DMTE1_IRQ
-#undef DMTE2_IRQ
-#undef DMTE3_IRQ
-#undef DMTE4_IRQ
-#undef DMTE5_IRQ
-#undef DMTE6_IRQ
-#undef DMTE7_IRQ
+#undef DMTE0_IRQ	
+#undef DMTE1_IRQ	
+#undef DMTE2_IRQ	
+#undef DMTE3_IRQ	
+#undef DMTE4_IRQ	
+#undef DMTE5_IRQ	
+#undef DMTE6_IRQ	
+#undef DMTE7_IRQ	
 #undef DMAE_IRQ
 #undef DMA_IPR_ADDR
 #undef DMA_IPR_POS
@@ -180,7 +180,7 @@
 #define FLSTE_IRQ	92
 #define FLTEND_IRQ	93
 #define FLTRQ0_IRQ	94
-#define FLTRQ1_IRQ	95
+#define FLTRQ1_IRQ	95	
 #define FLCTL_IPR_ADDR	INTC_IPRH
 #define FLCTL_IPR_POS	1
 #define FLCTL_PRIORITY	3

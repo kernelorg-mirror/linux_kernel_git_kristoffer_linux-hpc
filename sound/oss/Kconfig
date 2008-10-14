@@ -833,6 +833,12 @@ config SOUND_KAHLUA
 	tristate "XpressAudio Sound Blaster emulation"
 	depends on SOUND_SB
 
+config SOUND_VOYAGERGX
+	tristate "VoyagerGX/SH4 AC97 support"
+	depends on SOUND_PRIME!=n && SOUND && SH_RTS7751R2D
+	help
+	  Say Y or M if you have a VoyagerGX sound audio.
+
 config SOUND_SH_DAC_AUDIO
 	tristate "SuperH DAC audio support"
 	depends on SOUND_PRIME && CPU_SH3

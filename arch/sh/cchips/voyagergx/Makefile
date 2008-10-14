@@ -4,5 +4,5 @@
 
 obj-y	:= irq.o setup.o
 
-obj-$(CONFIG_USB_OHCI_HCD)	+= consistent.o
+obj-$(CONFIG_USB_SM501)	+= consistent.o
 

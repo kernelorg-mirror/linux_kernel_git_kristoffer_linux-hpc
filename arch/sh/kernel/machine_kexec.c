@@ -27,7 +27,7 @@ typedef NORET_TYPE void (*relocate_new_kernel_t)(
 
 const extern unsigned char relocate_new_kernel[];
 const extern unsigned int relocate_new_kernel_size;
-extern void *gdb_vbr_vector;
+extern void *gdb_vbr_vector; 
 
 /*
  * Provide a dummy crash_notes definition while crash dump arrives to ppc.
@@ -78,7 +78,7 @@ static void kexec_info(struct kimage *image)
  */
 NORET_TYPE void machine_kexec(struct kimage *image)
 {
-
+  
 	unsigned long page_list;
 	unsigned long reboot_code_buffer;
 	unsigned long vbr_reg;
@@ -87,7 +87,7 @@ NORET_TYPE void machine_kexec(struct kimage *image)
 #if defined(CONFIG_SH_STANDARD_BIOS)
 	vbr_reg = ((unsigned long )gdb_vbr_vector) - 0x100;
 #else
-	vbr_reg = 0x80000000;  // dummy
+	vbr_reg = 0x80000000;  // dummy 
 #endif
 	/* Interrupts aren't acceptable while we reboot */
 	local_irq_disable();

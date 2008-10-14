@@ -183,4 +183,46 @@ config KEYBOARD_HIL
 	  This driver implements support for HIL-keyboards attached
 	  to your machine, so normally you should say Y here.
 
+choice
+	prompt "HP6XX keyboard"
+	depends on SH_HP6XX
+	default KEYBOARD_HP680
+
+config KEYBOARD_HP620
+	tristate "HP620 keyboard"
+	help
+	  Say Y here if you are running Linux on HP Jornada 620.
+
+config KEYBOARD_HP680
+	tristate "HP680 keyboard"
+	help
+	  Say Y here if you are running Linux on HP Jornada 680.
+
+endchoice
+
+config KEYBOARD_JORNADA720
+        tristate "HP Jornada 720 Keyboard Support"
+	depends on SA1100_JORNADA720
+	default y
+	help
+	    Say yes here if you want Jornada 720 keyboard support.
+
+config KEYBOARD_MP900
+	tristate "MobilePro 900c keyboard Support"
+	depends on ARCH_MP900C
+	default y
+	help 
+	    Say yes here if you want MP900c keyboard support.
+
+config KEYBOARD_JORNADA720
+	tristate "HP Jornada 720 Keyboard Support"
+	depends on SA1100_JORNADA720_MCU
+	default y
+	help
+	  Say Y to enable keyboard on the hewlett Packard Jornada
+	  7xx(710/720/728) series of PDAs.
+
+	  To compile this driver as a module choose M here: the
+	  module will be called jornada720_kbd.
+
 endif

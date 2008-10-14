@@ -788,6 +788,17 @@ config APM
 	  anything, try disabling/enabling this option (or disabling/enabling
 	  APM in your BIOS).
 
+config SA1100_JORNADA720_APM
+	tristate "Jornada 720 battery status reporting"
+	depends on SA1100_JORNADA720_MCU && APM
+	help
+	  Say Y here if you have a HP Jornada 7xx handheld computer and you
+	  want to be able to read battery status.
+
+	  To compile this driver as a module choose M here: the
+	  module will be called jornada720_apm.
+
+
 endmenu
 
 source "net/Kconfig"

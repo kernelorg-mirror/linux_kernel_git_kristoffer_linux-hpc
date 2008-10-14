@@ -279,6 +279,8 @@ struct sci_port {
 	int type;
 	unsigned char irqs[4]; /* ERI, RXI, TXI, BRI */
 	void (*init_pins)(struct uart_port *port, unsigned int cflag);
+	void (*enable)(struct uart_port *port);
+	void (*disable)(struct uart_port *port);
 	int break_flag;
 	struct timer_list break_timer;
 };

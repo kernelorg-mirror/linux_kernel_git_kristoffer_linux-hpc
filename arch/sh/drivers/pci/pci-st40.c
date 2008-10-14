@@ -71,12 +71,6 @@
 static void pci_set_rbar_region(unsigned int region,     unsigned long localAddr,
 			 unsigned long pciOffset, unsigned long regionSize);
 
-/*
- * The pcibios_map_platform_irq function is defined in the appropriate
- * board specific code and referenced here
- */
-extern int __init pcibios_map_platform_irq(struct pci_dev *dev, u8 slot, u8 pin);
-
 static __init void SetPCIPLL(void)
 {
 	{
@@ -110,12 +104,12 @@ struct pci_err {
 
 static struct pci_err int_error[]={
   { INT_MNLTDIM,"MNLTDIM: Master non-lock transfer"},
-  { INT_TTADI,  "TTADI: Illegal byte enable in I/O transfer"},
-  { INT_TMTO,   "TMTO: Target memory read/write timeout"},
+  { INT_TTADI,  "TTADI: Illegal byte enable in I/O transfer"},  
+  { INT_TMTO,   "TMTO: Target memory read/write timeout"},  
   { INT_MDEI,   "MDEI: Master function disable error"},
   { INT_APEDI,  "APEDI: Address parity error"},
   { INT_SDI,    "SDI: SERR detected"},
-  { INT_DPEITW, "DPEITW: Data parity error target write"},
+  { INT_DPEITW, "DPEITW: Data parity error target write"},  
   { INT_PEDITR, "PEDITR: PERR detected"},
   { INT_TADIM,  "TADIM: Target abort detected"},
   { INT_MADIM,  "MADIM: Master abort detected"},
@@ -178,7 +172,7 @@ static irqreturn_t st40_pci_irq(int irq, void *dev_instance, struct pt_regs *reg
 	pci_cir = ST40PCI_READ(CIR);pci_air = ST40PCI_READ(AIR);
 
 	/* Reset state to stop multiple interrupts */
-        ST40PCI_WRITE(INT, ~0); ST40PCI_WRITE(AINT, ~0);
+        ST40PCI_WRITE(INT, ~0); ST40PCI_WRITE(AINT, ~0); 
 
 
 	if(++count>1) return IRQ_HANDLED;
@@ -193,8 +187,8 @@ static irqreturn_t st40_pci_irq(int irq, void *dev_instance, struct pt_regs *reg
         if(pci_aint) {
 		printk("** AINT register status\n");
 		print_pci_errors(pci_aint,aint_error,NUM_PCI_AINT_ERRS);
-	}
-
+	}   
+	
 	printk("** Address and command info\n");
 
 	printk("** Command  %s : Address 0x%x\n",
@@ -246,7 +240,7 @@ static void __init pci_fixup_ide_bases(struct pci_dev *d)
 	 */
 	if ((d->class >> 8) != PCI_CLASS_STORAGE_IDE)
 		return;
-	printk("PCI: IDE base address fixup for %s\n", pci_name(d));
+	printk("PCI: IDE base address fixup for %s\n", d->slot_name);
 	for(i=0; i<4; i++) {
 		struct resource *r = &d->resource[i];
 		if ((r->start & ~0x80) == 0x374) {
@@ -255,11 +249,13 @@ static void __init pci_fixup_ide_bases(struct pci_dev *d)
 		}
 	}
 }
+
 DECLARE_PCI_FIXUP_HEADER(PCI_ANY_ID, PCI_ANY_ID, pci_fixup_ide_bases);
 
 int __init st40pci_init(unsigned memStart, unsigned memSize)
 {
-	u32 lsr0;
+
+        printk("PCI version register reads 0x%x\n",ST40PCI_READ(VCR_VERSION));
 
 	SetPCIPLL();
 
@@ -423,19 +419,12 @@ struct pci_ops st40pci_config_ops = {
 /* Everything hangs off this */
 static struct pci_bus *pci_root_bus;
 
-
-static u8 __init no_swizzle(struct pci_dev *dev, u8 * pin)
-{
-	return PCI_SLOT(dev->devfn);
-}
-
-
 static int __init pcibios_init(void)
 {
 	extern unsigned long memory_start, memory_end;
 
 	printk(KERN_ALERT "pci-st40.c: pcibios_init\n");
-
+	
 	if (sh_mv.mv_init_pci != NULL) {
 		sh_mv.mv_init_pci();
 	}
@@ -466,16 +455,10 @@ static int __init pcibios_init(void)
 	/* ok, do the scan man */
 	pci_root_bus = pci_scan_bus(0, &st40pci_config_ops, NULL);
 	pci_assign_unassigned_resources();
-	pci_fixup_irqs(no_swizzle, pcibios_map_platform_irq);
 
 	return 0;
 }
-
 subsys_initcall(pcibios_init);
-
-void __init pcibios_fixup_bus(struct pci_bus *bus)
-{
-}
 
 /*
  * Publish a region of local address space over the PCI bus
@@ -505,5 +488,5 @@ static void pci_set_rbar_region(unsigned int region,     unsigned long localAddr
 
 	/* Size of region */
 	ST40PCI_WRITE_INDEXED(RSR, region, mask | 1);
-}
+} 
 

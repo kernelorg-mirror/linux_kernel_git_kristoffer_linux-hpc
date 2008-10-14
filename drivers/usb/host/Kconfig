@@ -148,3 +148,13 @@ config USB_SL811_CS
 	  To compile this driver as a module, choose M here: the
 	  module will be called "sl811_cs".
 
+config USB_SM501
+	tristate "USB Host Controller in SM501 support"
+	depends on USB && VOYAGERGX
+	help
+	  Say Y here if you have SM501 USB host controller your system.
+
+	  if you do not know what this is, please say N.
+
+	  To compile this driver as a module, choose M here: the
+	  module will be called SM501.

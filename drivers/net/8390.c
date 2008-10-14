@@ -108,6 +108,13 @@ static const char version[] =
 int ei_debug = 1;
 #endif
 
+#if defined(CONFIG_SH_RTS7751R2D) || defined(CONFIG_SH_R77703DRP) || defined(CONFIG_SH_R7780RP)
+#ifdef ETH_ZLEN
+#undef ETH_ZLEN
+#define ETH_ZLEN	64
+#endif
+#endif
+
 /* Index to functions. */
 static void ei_tx_intr(struct net_device *dev);
 static void ei_tx_err(struct net_device *dev);
@@ -938,7 +945,11 @@ static void do_set_multicast_list(struct net_device *dev)
 	 */
 	 
 	if (netif_running(dev))
+#if defined(CONFIG_SH_RTS7751R2D) || defined(CONFIG_SH_R77703DRP) || defined(CONFIG_SH_R7780RP)
+		outb_p(E8390_RXCONFIG | 0x40, e8390_base + EN0_RXCR);
+#else
 		outb_p(E8390_RXCONFIG, e8390_base + EN0_RXCR);
+#endif
 	outb_p(E8390_NODMA + E8390_PAGE1, e8390_base + E8390_CMD);
 	for(i = 0; i < 8; i++) 
 	{
@@ -951,11 +962,23 @@ static void do_set_multicast_list(struct net_device *dev)
 	outb_p(E8390_NODMA + E8390_PAGE0, e8390_base + E8390_CMD);
 
   	if(dev->flags&IFF_PROMISC)
+#if defined(CONFIG_SH_RTS7751R2D) || defined(CONFIG_SH_R77703DRP) || defined(CONFIG_SH_R7780RP)
+  		outb_p(E8390_RXCONFIG | 0x40 | 0x18, e8390_base + EN0_RXCR);
+#else
   		outb_p(E8390_RXCONFIG | 0x18, e8390_base + EN0_RXCR);
+#endif
 	else if(dev->flags&IFF_ALLMULTI || dev->mc_list)
+#if defined(CONFIG_SH_RTS7751R2D) || defined(CONFIG_SH_R77703DRP) || defined(CONFIG_SH_R7780RP)
+  		outb_p(E8390_RXCONFIG | 0x40 | 0x08, e8390_base + EN0_RXCR);
+#else
   		outb_p(E8390_RXCONFIG | 0x08, e8390_base + EN0_RXCR);
+#endif
   	else
+#if defined(CONFIG_SH_RTS7751R2D) || defined(CONFIG_SH_R77703DRP) || defined(CONFIG_SH_R7780RP)
+  		outb_p(E8390_RXCONFIG | 0x40, e8390_base + EN0_RXCR);
+#else
   		outb_p(E8390_RXCONFIG, e8390_base + EN0_RXCR);
+#endif
  }
 
 /*
@@ -1029,8 +1052,13 @@ void NS8390_init(struct net_device *dev, int startp)
 	struct ei_device *ei_local = (struct ei_device *) netdev_priv(dev);
 	int i;
 	int endcfg = ei_local->word16
+#if defined(CONFIG_SH_RTS7751R2D) || defined(CONFIG_SH_R77703DRP) || defined(CONFIG_SH_R7780RP)
+	    ? (0x00 | ENDCFG_WTS | (ei_local->bigendian ? ENDCFG_BOS : 0))
+	    : 0x00;
+#else
 	    ? (0x48 | ENDCFG_WTS | (ei_local->bigendian ? ENDCFG_BOS : 0))
 	    : 0x48;
+#endif
     
 	if(sizeof(struct e8390_pkt_hdr)!=4)
     		panic("8390.c: header struct mispacked\n");    
@@ -1041,7 +1069,11 @@ void NS8390_init(struct net_device *dev, int startp)
 	outb_p(0x00,  e8390_base + EN0_RCNTLO);
 	outb_p(0x00,  e8390_base + EN0_RCNTHI);
 	/* Set to monitor and loopback mode -- this is vital!. */
+#if defined(CONFIG_SH_RTS7751R2D) || defined(CONFIG_SH_R77703DRP) || defined(CONFIG_SH_R7780RP)
+	outb_p(E8390_RXOFF | 0x40, e8390_base + EN0_RXCR); /* 0x20 */
+#else
 	outb_p(E8390_RXOFF, e8390_base + EN0_RXCR); /* 0x20 */
+#endif
 	outb_p(E8390_TXOFF, e8390_base + EN0_TXCR); /* 0x02 */
 	/* Set the transmit page and receive ring. */
 	outb_p(ei_local->tx_start_page, e8390_base + EN0_TPSR);
@@ -1078,7 +1110,11 @@ void NS8390_init(struct net_device *dev, int startp)
 		outb_p(E8390_NODMA+E8390_PAGE0+E8390_START, e8390_base+E8390_CMD);
 		outb_p(E8390_TXCONFIG, e8390_base + EN0_TXCR); /* xmit on. */
 		/* 3c503 TechMan says rxconfig only after the NIC is started. */
+#if defined(CONFIG_SH_RTS7751R2D) || defined(CONFIG_SH_R77703DRP) || defined(CONFIG_SH_R7780RP)
+		outb_p(E8390_RXCONFIG | 0x40, e8390_base + EN0_RXCR); /* rx on,  */
+#else
 		outb_p(E8390_RXCONFIG, e8390_base + EN0_RXCR); /* rx on,  */
+#endif
 		do_set_multicast_list(dev);	/* (re)load the mcast table */
 	}
 }

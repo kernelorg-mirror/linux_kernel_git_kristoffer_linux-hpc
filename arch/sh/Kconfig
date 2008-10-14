@@ -255,7 +255,7 @@ config MEMORY_START
 	  value on any of the known systems will only lead to disaster.
 
 config MEMORY_SIZE
-	hex "Physical memory size"
+	hex "Physical memory size" 
 	default "0x00400000"
 	help
 	  This sets the default memory size assumed by your SH kernel. It can
@@ -335,9 +335,18 @@ config SH_FPU
 	default y
 	help
 	  Selecting this option will enable support for SH processors that
-	  have FPU units (ie, SH77xx).
+	  have FPU units (ie, SH77xx). 
 
 	  This option must be set in order to enable the FPU.
+
+config SH_FPU_EMU
+	bool "FPU emulation support"
+	depends on !SH_FPU && EXPERIMENTAL
+	default n
+	help
+	  Selecting this option will enable support for software FPU emulation.
+	  Most SH-3 users will want to say Y here, whereas most SH-4 users will
+	  want to say N.
 
 config SH_DSP
 	bool "DSP support"
@@ -400,9 +409,11 @@ config SH_TMU
 
 endmenu
 
-#source "arch/sh/boards/renesas/hs7751rvoip/Kconfig"
+source "arch/sh/boards/renesas/hs7751rvoip/Kconfig"
 
-#source "arch/sh/boards/renesas/rts7751r2d/Kconfig"
+source "arch/sh/boards/renesas/rts7751r2d/Kconfig"
+
+source "arch/sh/boards/renesas/r7780rp/Kconfig"
 
 config SH_PCLK_FREQ
 	int "Peripheral clock frequency (in Hz)"
@@ -454,7 +465,7 @@ endmenu
 
 config ISA_DMA_API
 	bool
-	depends on SH_MPC1211
+	depends on MPC1211
 	default y
 
 menu "Kernel features"
@@ -634,6 +645,16 @@ menu "Executable file formats"
 
 source "fs/Kconfig.binfmt"
 
+endmenu
+
+menu "Power management options (EXPERIMENTAL)"
+depends on EXPERIMENTAL
+
+source kernel/power/Kconfig
+
+config APM
+	bool "Advanced Power Management Emulation"
+	depends on PM
 endmenu
 
 source "net/Kconfig"

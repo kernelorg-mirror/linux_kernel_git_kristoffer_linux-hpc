@@ -496,6 +496,16 @@ config I2C_VOODOO3
 	  This driver can also be built as a module.  If so, the module
 	  will be called i2c-voodoo3.
 
+config I2C_VOYAGER
+	tristate "Silicon Motion Voyager GX"
+	depends on I2C && SH_RTS7751R2D
+	help
+	  If you say yes to this option, support will be included for the
+	  Silicon Motion SM501 of mainboard I2C interfaces.
+
+	  This driver can also be built as a module.  If so, the module
+	  will be called i2c-voyager.
+
 config I2C_PCA_ISA
 	tristate "PCA9564 on an ISA bus"
 	depends on I2C

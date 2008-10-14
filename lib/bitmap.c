@@ -525,7 +525,7 @@ static int bitmap_pos_to_ord(const unsigned long *buf, int pos, int bits)
 	ord = 0;
 	while (i < pos) {
 		i = find_next_bit(buf, bits, i + 1);
-	     	ord++;
+		ord++;
 	}
 	BUG_ON(i != pos);
 
@@ -742,6 +742,11 @@ done:
  *	@bitmap: array of unsigned longs corresponding to the bitmap
  *	@bits: number of bits in the bitmap
  *	@order: region size (log base 2 of number of bits) to find
+ *
+ * Find a region of free (zero) bits in a @bitmap of @bits bits and
+ * allocate them (set them to one).  Only consider regions of length
+ * a power (@order) of two, aligned to that power of two, which
+ * makes the search algorithm much faster.
  *
  * Find a region of free (zero) bits in a @bitmap of @bits bits and
  * allocate them (set them to one).  Only consider regions of length
