@@ -25,3 +25,8 @@
 #define PWMOFF			0xDF
 #define TXDUMMY			0x11
 #define ERRORCODE		0x00
+
+extern int jornada_ssp_inout(u8 byte);
+extern int jornada_ssp_start(void);
+extern int jornada_ssp_end(void);
+extern int jornada_ssp_byte(u8 byte);

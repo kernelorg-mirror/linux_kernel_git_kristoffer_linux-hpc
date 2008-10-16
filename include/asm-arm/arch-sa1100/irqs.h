@@ -155,6 +155,8 @@
 #define NR_IRQS			(IRQ_S1_BVD1_STSCHG + 1)
 #elif defined(CONFIG_SA1100_H3800)
 #define NR_IRQS			(IRQ_BOARD_END)
+#elif defined(CONFIG_SA1100_JORNADA56X)
+#define NR_IRQS			(IRQ_BOARD_END + 64)
 #elif defined(CONFIG_SHARP_LOCOMO)
 #define NR_IRQS			(IRQ_LOCOMO_SPI_TEND + 1)
 #else

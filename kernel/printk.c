@@ -628,11 +628,13 @@ asmlinkage int printk(const char *fmt, ...)
 /* cpu currently holding logbuf_lock */
 static volatile unsigned int printk_cpu = UINT_MAX;
 
+extern void printascii(const char *);
+
 asmlinkage int vprintk(const char *fmt, va_list args)
 {
 	unsigned long flags;
 	int printed_len;
-	char *p;
+	char *p,*s;
 	static char printk_buf[1024];
 	static int log_level_unknown = 1;
 
@@ -653,6 +655,9 @@ asmlinkage int vprintk(const char *fmt, va_list args)
 	/* Emit the output into the temporary buffer */
 	printed_len = vscnprintf(printk_buf, sizeof(printk_buf), fmt, args);
 
+#ifdef CONFIG_SA1100_JORNADA720
+	printascii(printk_buf);
+#endif
 	/*
 	 * Copy the output into log_buf.  If the caller didn't provide
 	 * appropriate log level tags, we insert them here

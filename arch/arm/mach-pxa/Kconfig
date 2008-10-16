@@ -23,6 +23,11 @@ endif
 choice
 	prompt "Select target board"
 
+config ARCH_MP900C
+	bool "NEC MobilePro900C"
+	depends on ARCH_PXA
+	select PXA25x
+			
 config ARCH_LUBBOCK
 	bool "Intel DBPXA250 Development Platform"
 	select PXA25x

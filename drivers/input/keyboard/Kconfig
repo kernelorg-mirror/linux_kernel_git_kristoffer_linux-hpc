@@ -293,4 +293,14 @@ config KEYBOARD_BFIN
 	  To compile this driver as a module, choose M here: the
 	  module will be called bf54x-keys.
 
+config KEYBOARD_MP900
+	tristate "MobilePro900c keyboard and touchscreen support"
+	depends on ARCH_MP900C
+	default y
+	help
+	  This provides support for the NEC MobilePro900/c keyboard
+	  and touchscreen.
+	  Say Y or M ONLY if you are compiling a kernel for the NEC
+	  MobilePro900.
+
 endif

@@ -27,6 +27,15 @@ config SND_PXA2XX_SOC_CORGI
 	  Say Y if you want to add support for SoC audio on Sharp
 	  Zaurus SL-C7x0 models (Corgi, Shepherd, Husky).
 
+config SND_PXA2XX_SOC_MP900
+	tristate "SoC Audio support for MobilePro 900c"
+	depends on SND_PXA2XX_SOC && ARCH_MP900C
+	select SND_PXA2XX_SOC_I2S
+	select SND_SOC_WM8731
+	help
+	  Say Y if you want to add support for SoC audio on
+	  MobilePro 900C.
+
 config SND_PXA2XX_SOC_SPITZ
 	tristate "SoC Audio support for Sharp Zaurus SL-Cxx00"
 	depends on SND_PXA2XX_SOC && PXA_SHARP_Cxx00
