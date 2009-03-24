@@ -31,6 +31,14 @@ config LCD_CORGI
 	  Say y here to support the LCD panels usually found on SHARP
 	  corgi (C7x0) and spitz (Cxx00) models.
 
+config LCD_HP700
+	tristate "HP Jornada 700 LCD driver"
+	depends on LCD_CLASS_DEVICE && SA1100_JORNADA720_SSP
+	default y
+	help
+	  Say y here to support the LCD panels found on
+	  HP Jornada 700-series (710/720/728) models. 
+
 config LCD_LTV350QV
 	tristate "Samsung LTV350QV LCD Panel"
 	depends on LCD_CLASS_DEVICE && SPI_MASTER
@@ -156,6 +164,14 @@ config BACKLIGHT_HP680
 	help
 	  If you have a HP Jornada 680, say y to enable the
 	  backlight driver.
+
+config BACKLIGHT_HP700
+	tristate "HP Jornada 700 Backlight Driver"
+	depends on BACKLIGHT_CLASS_DEVICE && SA1100_JORNADA720_SSP
+	default y
+	help
+	  If you have a HP Jornada 710/720/728, say
+	  y to enable the backlight driver.
 
 config BACKLIGHT_PROGEAR
 	tristate "Frontpath ProGear Backlight Driver"

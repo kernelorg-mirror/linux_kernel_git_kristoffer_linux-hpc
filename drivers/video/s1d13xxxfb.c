@@ -50,9 +50,22 @@
 #define dbg(fmt, args...) do { } while (0)
 #endif
 
-static const int __devinitconst s1d13xxxfb_revisions[] = {
-	S1D13506_CHIP_REV,	/* Rev.4 on HP Jornada 7xx S1D13506 */
-	S1D13806_CHIP_REV,	/* Rev.7 on .. */
+/*
+ * List of card production ids
+ */
+static const int s1d13xxxfb_prod_ids[] = {
+	S1D13505_PROD_ID,	
+	S1D13506_PROD_ID,	
+	S1D13806_PROD_ID,
+};
+
+/*
+ * List of card strings
+ */
+static const char *s1d13xxxfb_prod_names[] = {
+	"S1D13505",
+	"S1D13506",
+	"S1D13806",
 };
 
 /*
@@ -377,6 +390,50 @@ s1d13xxxfb_pan_display(struct fb_var_screeninfo *var, struct fb_info *info)
 	return 0;
 }
 
+/*
+ * here we provide an accelerated fillrect if supported
+ */
+void s1d13xxxfb_fillrect(struct fb_info *p, const struct fb_fillrect *rect)
+{
+	unsigned long	width = rect->width, height = rect->height;
+	unsigned long	__iomem *dst;
+	u16 reg_write;
+	int dst_idx;
+	u32 bpp = p->var.bits_per_pixel;
+
+	/* base adress and target offset */
+	dst = ((unsigned long __iomem *)(unsigned long)p->screen_base);
+	/* calculated destination adress */
+	dst_idx = dst;
+	//dst_idx += rect->dy*p->fix.line.length;
+	dst_idx += rect->dx*bpp;
+	
+        /*         -(dst)---------------------------    
+	 *         -    ----------                 -
+	 *         -    -        -                 -
+	 *         -    ---------(dst_idx)         - 
+	 *         -                               -
+	 *         ---------------------------------
+	 */
+
+	
+	
+	/* fill in the destination */
+	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_DST_START2, rect->dy);
+	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_DST_START1, rect->dy);
+	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_DST_START0, rect->dy);
+	
+	/* fill in width */
+	width = height -1;
+	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_WIDTH1, width >> 8 );
+	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_WIDTH0, (width && 0xFF));
+	
+	/* fill in height */
+	height = height - 1; 
+	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_HEIGHT1, height >> 8 );
+	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_HEIGHT0, (height && 0xFF)); 
+
+}
 
 /* framebuffer information structures */
 
@@ -544,7 +601,7 @@ s1d13xxxfb_probe(struct platform_device *pdev)
 	struct s1d13xxxfb_pdata *pdata = NULL;
 	int ret = 0;
 	int i;
-	u8 revision;
+	u8 revision,prod_id;
 
 	dbg("probe called: device is %p\n", pdev);
 
@@ -613,19 +670,29 @@ s1d13xxxfb_probe(struct platform_device *pdev)
 		goto bail;
 	}
 
-	revision = s1d13xxxfb_readreg(default_par, S1DREG_REV_CODE) >> 2;
-
+	prod_id = s1d13xxxfb_readreg(default_par, S1DREG_REV_CODE) >> 2;
+	revision = s1d13xxxfb_readreg(default_par, S1DREG_REV_CODE) & 0x3;
 	ret = -ENODEV;
 
-	for (i = 0; i < ARRAY_SIZE(s1d13xxxfb_revisions); i++) {
-		if (revision == s1d13xxxfb_revisions[i])
-			ret = 0;
+	for (i = 0; i < ARRAY_SIZE(s1d13xxxfb_prod_ids); i++) {
+		if (prod_id == s1d13xxxfb_prod_ids[i]) {
+		    /* looks like we got it in our good list */
+		    default_par->prod_id = prod_id;
+		    default_par->revision = revision;	
+		    ret = 0;
+		}
+
+	/* break the loop if we catch something */
+	if (!ret)
+	    break;
 	}
 
-	if (!ret)
+	if (!ret) {
+		printk(KERN_INFO PFX "chip production id %i = %s\n", prod_id, s1d13xxxfb_prod_names[i]);
 		printk(KERN_INFO PFX "chip revision %i\n", revision);
-	else {
-		printk(KERN_INFO PFX "unknown chip revision %i\n", revision);
+	} else {
+		printk(KERN_INFO PFX "unknown chip production id %i, revision %i\n", prod_id, revision);
+		printk(KERN_INFO PFX "please contant maintainer\n");
 		goto bail;
 	}
 
