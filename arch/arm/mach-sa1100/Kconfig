@@ -101,6 +101,13 @@ config SA1100_JORNADA720
 	  handheld computer.  See <http://www.hp.com/jornada/products/720>
 	  for details.
 
+config SA1100_JORNADA720_FLASHROM
+	bool "HP Jornada 720 Flashrom"
+	depends on SA1100_JORNADA720
+	help
+	  Say Y here if you are using an flashrom on your
+	  HP Jornada 720 machine.
+
 config SA1100_JORNADA720_SSP
 	bool "HP Jornada 720 Extended SSP driver"
 	select SA1100_SSP

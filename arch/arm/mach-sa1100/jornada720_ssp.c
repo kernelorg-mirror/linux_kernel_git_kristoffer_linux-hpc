@@ -130,15 +130,29 @@ void jornada_ssp_end(void)
 };
 EXPORT_SYMBOL(jornada_ssp_end);
 
-static int __init jornada_ssp_probe(struct platform_device *dev)
+static int __init jornada_ssp_probe(struct platform_device *pdev)
 {
 	int ret;
 
 	GPSR = GPIO_GPIO25;
 
+#ifdef CONFIG_SA110_JORNADA720_FLASHROM
+	PPSR &= (SA1100_PPDR_LFCLK | 0x80 | 0x10);
+	udelay(500);
+
+	PPDR |= (SA1100_PPDR_LFCLK | 0x80 | 0x10);
+	udelay(500);
+
+	PPSR |= SA1100_PPDR_LFCLK;
+	udelay(500);
+
+	/* Init of serial 4 port */
+	GPSR = 0x02000000;
+	GPDR |= 0x02000000;
+#endif
+
 	ret = ssp_init();
 
-	/* worked fine, lets not bother with anything else */
 	if (!ret) {
 		printk(KERN_INFO "SSP: device initialized with irq\n");
 		return ret;
@@ -178,7 +192,7 @@ static int __init jornada_ssp_probe(struct platform_device *dev)
 	return 0;
 };
 
-static int jornada_ssp_remove(struct platform_device *dev)
+static int jornada_ssp_remove(struct platform_device *pdev)
 {
 	/* Note that this doesnt actually remove the driver, since theres nothing to remove
 	 * It just makes sure everything is turned off */

@@ -10,6 +10,7 @@
  */
 
 #include <linux/backlight.h>
+#include <linux/delay.h>
 #include <linux/device.h>
 #include <linux/fb.h>
 #include <linux/kernel.h>
@@ -106,6 +107,26 @@ static int jornada_bl_probe(struct platform_device *pdev)
 	int ret;
 
 	struct backlight_device *bd;
+
+#ifdef CONFIG_SA1100_JORNADA720_FLASHROM
+	/* We need to make sure it starts up */
+	PPSR &= ~(PPC_LDD0 | PPC_LDD1 | PPC_LDD2);
+	PPDR |= PPC_LDD0 | PPC_LDD1 | PPC_LDD2;
+	LCCR3 = 0;
+	LCCR2 = 0;
+	LCCR1 = 0;
+	LCCR0 = 0;
+	DBAR1 = 0;
+	DBAR2 = 0;
+
+	/* start in order, timing is known to work but
+	   probably somewhat overkill :P */
+	PPSR |= PPC_LDD0;
+	mdelay(100);
+	PPSR |= PPC_LDD2;
+	mdelay(100);
+	PPSR |= PPC_LDD1;
+#endif
 
 	bd = backlight_device_register(S1D_DEVICENAME, &pdev->dev, NULL, &jornada_bl_ops);
 
