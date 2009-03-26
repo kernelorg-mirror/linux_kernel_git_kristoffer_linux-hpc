@@ -149,6 +149,11 @@ static int __init jornada_ssp_probe(struct platform_device *pdev)
 	/* Init of serial 4 port */
 	GPSR = 0x02000000;
 	GPDR |= 0x02000000;
+	Ser4SSCR0 = 0x0307;
+	Ser4MCCR0 = 0;
+	Ser4SSSR = 0;
+	Ser4SSCR1 = 0x18;
+	Ser4SSCR0 = 0x0387;
 #endif
 
 	ret = ssp_init();
