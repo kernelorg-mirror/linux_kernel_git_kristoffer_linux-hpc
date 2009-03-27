@@ -27,6 +27,8 @@
 static DEFINE_SPINLOCK(jornada_ssp_lock);
 static unsigned long jornada_ssp_flags;
 
+#define SA1100_PPDR_LFCLK	0x400
+
 /**
  * jornada_ssp_reverse - reverses input byte
  *
@@ -136,26 +138,6 @@ static int __init jornada_ssp_probe(struct platform_device *pdev)
 
 	GPSR = GPIO_GPIO25;
 
-#ifdef CONFIG_SA110_JORNADA720_FLASHROM
-	PPSR &= (SA1100_PPDR_LFCLK | 0x80 | 0x10);
-	udelay(500);
-
-	PPDR |= (SA1100_PPDR_LFCLK | 0x80 | 0x10);
-	udelay(500);
-
-	PPSR |= SA1100_PPDR_LFCLK;
-	udelay(500);
-
-	/* Init of serial 4 port */
-	GPSR = 0x02000000;
-	GPDR |= 0x02000000;
-	Ser4SSCR0 = 0x0307;
-	Ser4MCCR0 = 0;
-	Ser4SSSR = 0;
-	Ser4SSCR1 = 0x18;
-	Ser4SSCR0 = 0x0387;
-#endif
-
 	ret = ssp_init();
 
 	if (!ret) {
@@ -164,11 +146,6 @@ static int __init jornada_ssp_probe(struct platform_device *pdev)
 	}
 
 	printk(KERN_WARNING "SSP: initialization failed, trying non-irq solution \n");
-
-	/* init of Serial 4 port */
-	Ser4MCCR0 = 0;
-	Ser4SSCR0 = 0x0387;
-	Ser4SSCR1 = 0x18;
 
 	/* clear out any left over data */
 	ssp_flush();

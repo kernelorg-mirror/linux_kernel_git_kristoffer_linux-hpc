@@ -83,6 +83,9 @@ static int jornada_bl_update_status(struct backlight_device *bd)
 		   please note that maximum brightness is 255,
 		   but due to physical layout it is equal to 0, so we simply
 		   invert the value (MAX VALUE - NEW VALUE). */
+		
+		ret = (BL_MAX_BRIGHT - bd->props.brightness);
+		
 		if (jornada_ssp_byte(BL_MAX_BRIGHT - bd->props.brightness) != TXDUMMY) {
 			printk(KERN_ERR "bl : set brightness failed\n");
 			ret = -ETIMEDOUT;
@@ -119,12 +122,12 @@ static int jornada_bl_probe(struct platform_device *pdev)
 	DBAR1 = 0;
 	DBAR2 = 0;
 
-	/* start in order, timing is known to work but
+	/* start in order, timing is known to work but is
 	   probably somewhat overkill :P */
 	PPSR |= PPC_LDD0;
-	mdelay(100);
+	mdelay(50);
 	PPSR |= PPC_LDD2;
-	mdelay(100);
+	mdelay(50);
 	PPSR |= PPC_LDD1;
 #endif
 

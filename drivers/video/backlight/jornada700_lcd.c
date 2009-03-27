@@ -116,8 +116,8 @@ static int jornada_lcd_probe(struct platform_device *pdev)
 	/* lets set our default values */
 	jornada_lcd_set_contrast(lcd_device, LCD_DEF_CONTRAST);
 	jornada_lcd_set_power(lcd_device, FB_BLANK_UNBLANK);
-	/* give it some time to startup */
-	msleep(100);
+		
+	printk(KERN_INFO "HP Jornada 700 series lcd driver\n");
 
 	return 0;
 }
