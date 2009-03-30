@@ -63,7 +63,7 @@ static int jornada_bl_update_status(struct backlight_device *bd)
 	if ((bd->props.power != FB_BLANK_UNBLANK) || (bd->props.fb_blank != FB_BLANK_UNBLANK)) {
 		ret = jornada_ssp_byte(BRIGHTNESSOFF);
 		if (ret != TXDUMMY) {
-			printk(KERN_INFO "bl : brightness off timeout\n");
+			printk(KERN_INFO "bl : failed brightness_off (%d)\n", ret);
 			/* turn off backlight */
 			PPSR &= ~PPC_LDD1;
 			PPDR |= PPC_LDD1;
@@ -72,8 +72,10 @@ static int jornada_bl_update_status(struct backlight_device *bd)
 
 
 		/* send command to our mcu */
-		if (jornada_ssp_byte(SETBRIGHTNESS) != TXDUMMY) {
-			printk(KERN_INFO "bl : failed to set brightness\n");
+		
+		ret = jornada_ssp_byte(SETBRIGHTNESS);
+		if (ret != TXDUMMY) {
+			printk(KERN_INFO "bl : failed brightness_set (%d)\n", ret);
 			jornada_ssp_end();
 			return -ETIMEDOUT;
 		}
@@ -87,7 +89,7 @@ static int jornada_bl_update_status(struct backlight_device *bd)
 		ret = (BL_MAX_BRIGHT - bd->props.brightness);
 		
 		if (jornada_ssp_byte(BL_MAX_BRIGHT - bd->props.brightness) != TXDUMMY) {
-			printk(KERN_ERR "bl : set brightness failed\n");
+			printk(KERN_INFO "bl : failed brightness_set(%d)\n", (BL_MAX_BRIGHT - bd->props.brightness));
 			ret = -ETIMEDOUT;
 		}
 
@@ -103,6 +105,7 @@ static int jornada_bl_update_status(struct backlight_device *bd)
 static struct backlight_ops jornada_bl_ops = {
 	.get_brightness = jornada_bl_get_brightness,
 	.update_status = jornada_bl_update_status,
+	.options	= BL_CORE_SUSPENDRESUME,
 };
 
 static int jornada_bl_probe(struct platform_device *pdev)
@@ -163,40 +166,9 @@ static int jornada_bl_remove(struct platform_device *pdev)
 	return 0;
 }
 
-
-#ifdef CONFIG_PM
-static int jornada_bl_suspend(struct platform_device *pdev, pm_message_t state)
-{
-	struct backlight_device *bd = platform_get_drvdata(pdev);
-
-	bd->props.power = FB_BLANK_POWERDOWN;
-	bd->props.brightness = 0;
-	bd->props.max_brightness = 0;
-	jornada_bl_update_status(bd);
-
-	return 0;
-}
-
-static int jornada_bl_resume(struct platform_device *pdev)
-{
-	struct backlight_device *bd = platform_get_drvdata(pdev);
-
-	bd->props.power = FB_BLANK_UNBLANK;
-	bd->props.brightness = BL_DEF_BRIGHT;
-	bd->props.max_brightness = BL_MAX_BRIGHT;
-	jornada_bl_update_status(bd);
-
-	return 0;
-}
-#endif
-
 static struct platform_driver jornada_bl_driver = {
 	.probe		= jornada_bl_probe,
 	.remove		= jornada_bl_remove,
-#ifdef CONFIG_PM
-	.suspend	= jornada_bl_suspend,
-	.resume		= jornada_bl_resume,
-#endif
 	.driver	= {
 		.name	= "jornada_bl",
 	},

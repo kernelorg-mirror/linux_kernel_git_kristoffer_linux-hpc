@@ -112,10 +112,11 @@ static int jornada_lcd_probe(struct platform_device *pdev)
 		return ret;
 	}
 
-
 	/* lets set our default values */
 	jornada_lcd_set_contrast(lcd_device, LCD_DEF_CONTRAST);
 	jornada_lcd_set_power(lcd_device, FB_BLANK_UNBLANK);
+	
+	platform_set_drvdata(pdev, lcd_device);
 		
 	printk(KERN_INFO "HP Jornada 700 series lcd driver\n");
 
@@ -129,6 +130,25 @@ static int jornada_lcd_remove(struct platform_device *pdev)
 	return 0;
 }
 
+#ifdef CONFIG_PM
+static int jornada_lcd_suspend(struct platform_device *pdev, pm_message_t state)
+{
+	struct lcd_device *lcd = platform_get_drvdata(pdev); 
+
+	jornada_lcd_set_power(lcd, FB_BLANK_POWERDOWN);
+
+	return 0;
+}
+
+static int jornada_lcd_resume(struct platform_device *pdev)
+{
+	struct lcd_device *lcd = platform_get_drvdata(pdev);
+
+	jornada_lcd_set_power(lcd, FB_BLANK_UNBLANK);
+	
+	return 0;
+}
+#endif
 
 static struct platform_driver jornada_lcd_driver = {
 	.probe	= jornada_lcd_probe,
@@ -136,6 +156,10 @@ static struct platform_driver jornada_lcd_driver = {
 	.driver	= {
 		.name	= "jornada_lcd",
 	},
+#ifdef CONFIG_PM
+	.suspend = jornada_lcd_suspend,
+	.resume = jornada_lcd_resume,
+#endif 
 };
 
 int __init jornada_lcd_init(void)
