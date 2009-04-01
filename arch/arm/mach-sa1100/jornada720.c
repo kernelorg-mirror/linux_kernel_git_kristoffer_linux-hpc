@@ -251,6 +251,11 @@ static struct platform_device jornada_ts = {
 	.id		= -1,
 };
 
+static struct platform_device jornada_apm = {
+	.name		= "jornada_apm",
+	.id		= -1,
+};
+
 static struct platform_device *devices[] __initdata = {
 	&sa1111_device,
 	&jornada_ssp_device,
@@ -259,6 +264,7 @@ static struct platform_device *devices[] __initdata = {
 	&jornada_kbd,
 	&jornada_bl_device,
 	&jornada_lcd_device,
+	&jornada_apm,
 };
 
 static int __init jornada720_init(void)

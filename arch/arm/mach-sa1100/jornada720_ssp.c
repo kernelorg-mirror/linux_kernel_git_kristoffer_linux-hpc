@@ -60,7 +60,7 @@ EXPORT_SYMBOL(jornada_ssp_reverse);
  */
 int jornada_ssp_byte(u8 byte)
 {
-	int timeout = 400000;
+	int timeout = 450000;
 	u16 ret;
 
 	while ((GPLR & GPIO_GPIO10)) {
