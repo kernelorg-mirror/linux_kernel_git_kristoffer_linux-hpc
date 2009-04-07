@@ -54,8 +54,8 @@
  * List of card production ids
  */
 static const int s1d13xxxfb_prod_ids[] = {
-	S1D13505_PROD_ID,	
-	S1D13506_PROD_ID,	
+	S1D13505_PROD_ID,
+	S1D13506_PROD_ID,
 	S1D13806_PROD_ID,
 };
 
@@ -97,6 +97,18 @@ s1d13xxxfb_writereg(struct s1d13xxxfb_par *par, u16 regno, u8 value)
 	regno=((regno & 1) ? (regno & ~1L) : (regno + 1));
 #endif
 	writeb(value, par->regs + regno);
+}
+
+static inline u16
+s1d13xxxfb_readreg_w(struct s1d13xxxfb_par *par, u16 regno)
+{
+	return readw(par->regs + regno);
+}
+
+static inline void
+s1d13xxxfb_writereg_w(struct s1d13xxxfb_par *par, u16 regno, u16 value)
+{
+	writew(value, par->regs + regno);
 }
 
 static inline void
@@ -391,48 +403,108 @@ s1d13xxxfb_pan_display(struct fb_var_screeninfo *var, struct fb_info *info)
 }
 
 /*
- * here we provide an accelerated fillrect if supported
+ *
+ * waits until register changes INTO bit
+ *
  */
-void s1d13xxxfb_fillrect(struct fb_info *p, const struct fb_fillrect *rect)
+u8 bltbit_wait_bitset(struct fb_info *info, u8 bit, int timeout)
 {
-	unsigned long	width = rect->width, height = rect->height;
-	unsigned long	__iomem *dst;
-	u16 reg_write;
-	int dst_idx;
-	u32 bpp = p->var.bits_per_pixel;
+	while (!(s1d13xxxfb_readreg(info->par, S1DREG_BBLT_CTL0) & bit)) {
+	udelay(10);
+	if (!--timeout)
+		break;
+	}
 
-	/* base adress and target offset */
-	dst = ((unsigned long __iomem *)(unsigned long)p->screen_base);
-	/* calculated destination adress */
-	dst_idx = dst;
-	//dst_idx += rect->dy*p->fix.line.length;
-	dst_idx += rect->dx*bpp;
-	
-        /*         -(dst)---------------------------    
-	 *         -    ----------                 -
-	 *         -    -        -                 -
-	 *         -    ---------(dst_idx)         - 
-	 *         -                               -
-	 *         ---------------------------------
-	 */
+	return timeout;
+}
 
-	
-	
-	/* fill in the destination */
-	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_DST_START2, rect->dy);
-	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_DST_START1, rect->dy);
-	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_DST_START0, rect->dy);
-	
-	/* fill in width */
-	width = height -1;
-	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_WIDTH1, width >> 8 );
-	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_WIDTH0, (width && 0xFF));
-	
-	/* fill in height */
-	height = height - 1; 
-	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_HEIGHT1, height >> 8 );
-	s1d13xxxfb_writereg(p->par, S1DREG_BBLT_HEIGHT0, (height && 0xFF)); 
+/*
+ *
+ * waits until register changes FROM bit
+ *
+ */
+u8 bltbit_wait_bitclear(struct fb_info *info, u8 bit, int timeout)
+{
+    while (s1d13xxxfb_readreg(info->par, S1DREG_BBLT_CTL0) & bit) {
+	udelay(10);
+	if (!--timeout)
+		break;
+	}
 
+	return timeout;
+}
+
+/*
+ * checks the current status of the fifo
+ * queue and returns number of possible
+ * words to be written.
+ * 0 ... 16
+ *
+ */
+u8 bltbit_fifo_status(struct fb_info *info)
+{
+	u8 status;
+
+	status = s1d13xxxfb_readreg(info->par, S1DREG_BBLT_CTL0);
+
+	/* its empty so room for 16 words */
+	if (status & BBLT_FIFO_EMPTY)
+		return 16;
+
+	/* its full so we dont want to add */
+	if (status & BBLT_FIFO_FULL)
+		return 0;
+
+	/* its atleast half full but we can add one atleast */	
+	if (status & BBLT_FIFO_NOT_FULL)
+		return 1;
+
+	return 0;
+}
+
+/*
+ * This is the accelerated solidfill function. Currently its
+ * setup for 13506, 13508 but might work for later (check datasheet)
+ */
+void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect *rect)
+{
+	u32 screen_stride, dest;
+
+	/* bits per width, what happens if this is odd number?*/
+	screen_stride = (info->var.xres_virtual) * 2;
+	/* bits to starting point */
+	dest = (rect->dy * screen_stride) + (rect->dx * 2);
+
+	/* We split the destination into the three registers */
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_DST_START0, (dest & 0x00ff));
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_DST_START1, ((dest >> 8) & 0x00ff));
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_DST_START2, ((dest >> 16) & 0x00ff));
+
+	/* give information regarding our rectangel size */
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_WIDTH0, ((rect->width) & 0x00ff) - 1);
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_WIDTH1, ((rect->width) & 0xff00) >> 8);
+	
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_HEIGHT0, ((rect->height) & 0x00ff) - 1);
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_HEIGHT1, ((rect->height) & 0xff00) >> 8);
+	
+	/* set foreground color */
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_FGC0, (rect->color) && 0x00ff);
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_FGC1, (rect->color) && 0xff00);
+
+	/* set operation mode SOLID_FILL */
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_OP, BBLT_SOLID_FILL);
+	
+	/* set bits per pixel (1 = 16, 0 = 8) */
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_CTL1, (info->var.bits_per_pixel & 0x10));
+
+	/* set the memory offset for the bblt in word sizes */
+	s1d13xxxfb_writereg_w(info->par, S1DREG_BBLT_MEM_OFF0, (screen_stride >> 1));
+
+	/* and away we go.... */
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_CTL0, 0x80);
+
+	/* wait until its done */
+	bltbit_wait_bitclear(info, 0x80, 5000);
 }
 
 /* framebuffer information structures */
@@ -601,7 +673,7 @@ s1d13xxxfb_probe(struct platform_device *pdev)
 	struct s1d13xxxfb_pdata *pdata = NULL;
 	int ret = 0;
 	int i;
-	u8 revision,prod_id;
+	u8 revision, prod_id;
 
 	dbg("probe called: device is %p\n", pdev);
 
@@ -670,31 +742,34 @@ s1d13xxxfb_probe(struct platform_device *pdev)
 		goto bail;
 	}
 
+	/* production id is top 6 bits */
 	prod_id = s1d13xxxfb_readreg(default_par, S1DREG_REV_CODE) >> 2;
+	/* revision id is lower 2 bits */
 	revision = s1d13xxxfb_readreg(default_par, S1DREG_REV_CODE) & 0x3;
 	ret = -ENODEV;
 
 	for (i = 0; i < ARRAY_SIZE(s1d13xxxfb_prod_ids); i++) {
 		if (prod_id == s1d13xxxfb_prod_ids[i]) {
-		    /* looks like we got it in our good list */
-		    default_par->prod_id = prod_id;
-		    default_par->revision = revision;	
-		    ret = 0;
+			/* looks like we got it in our list */
+			default_par->prod_id = prod_id;
+			default_par->revision = revision;
+			ret = 0;
+			break;
 		}
-
-	/* break the loop if we catch something */
-	if (!ret)
-	    break;
 	}
 
 	if (!ret) {
-		printk(KERN_INFO PFX "chip production id %i = %s\n", prod_id, s1d13xxxfb_prod_names[i]);
+		printk(KERN_INFO PFX "chip production id %i = %s\n",
+			prod_id, s1d13xxxfb_prod_names[i]);
 		printk(KERN_INFO PFX "chip revision %i\n", revision);
 	} else {
-		printk(KERN_INFO PFX "unknown chip production id %i, revision %i\n", prod_id, revision);
+		printk(KERN_INFO PFX
+			"unknown chip production id %i, revision %i\n",
+			prod_id, revision);
 		printk(KERN_INFO PFX "please contant maintainer\n");
 		goto bail;
 	}
+
 
 	info->fix = s1d13xxxfb_fix;
 	info->fix.mmio_start = pdev->resource[1].start;
@@ -708,6 +783,11 @@ s1d13xxxfb_probe(struct platform_device *pdev)
 	info->par = default_par;
 	info->fbops = &s1d13xxxfb_fbops;
 	info->flags = FBINFO_DEFAULT | FBINFO_HWACCEL_YPAN;
+
+	/* here we add the accelerations we got for each card */
+	if (default_par->prod_id & S1D13506_PROD_ID & S1D13806_PROD_ID) {
+	    info->fbops->fb_fillrect = s1d13xxxfb_bitblt_solidfill;
+	}
 
 	/* perform "manual" chip initialization, if needed */
 	if (pdata && pdata->initregs)
