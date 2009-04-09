@@ -2,6 +2,7 @@
  *
  * (c) 2004 Simtec Electronics
  * (c) 2005 Thibaut VARENE <varenet@parisc-linux.org>
+ * (c) 2009 Kristoffer Ericson <kristoffer.ericson@gmail.com
  *
  * Driver for Epson S1D13xxx series framebuffer chips
  *
@@ -10,17 +11,8 @@
  *  linux/drivers/video/epson1355fb.c
  *  linux/drivers/video/epson/s1d13xxxfb.c (2.4 driver by Epson)
  *
- * Note, currently only tested on S1D13806 with 16bit CRT.
- * As such, this driver might still contain some hardcoded bits relating to
- * S1D13806.
- * Making it work on other S1D13XXX chips should merely be a matter of adding
- * a few switch()s, some missing glue here and there maybe, and split header
- * files.
- *
  * TODO: - handle dual screen display (CRT and LCD at the same time).
  *	 - check_var(), mode change, etc.
- *	 - PM untested.
- *	 - Accelerated interfaces.
  *	 - Probably not SMP safe :)
  *
  * This file is subject to the terms and conditions of the GNU General Public
@@ -97,18 +89,6 @@ s1d13xxxfb_writereg(struct s1d13xxxfb_par *par, u16 regno, u8 value)
 	regno=((regno & 1) ? (regno & ~1L) : (regno + 1));
 #endif
 	writeb(value, par->regs + regno);
-}
-
-static inline u16
-s1d13xxxfb_readreg_w(struct s1d13xxxfb_par *par, u16 regno)
-{
-	return readw(par->regs + regno);
-}
-
-static inline void
-s1d13xxxfb_writereg_w(struct s1d13xxxfb_par *par, u16 regno, u16 value)
-{
-	writew(value, par->regs + regno);
 }
 
 static inline void
@@ -466,27 +446,34 @@ u8 bltbit_fifo_status(struct fb_info *info)
 	return 0;
 }
 
-/*
- * This is the accelerated solidfill function. Currently its
- * setup for 13506, 13508 but might work for later (check datasheet)
- */
+/**
+ * @info pointer to fb_info structure
+ * @rect pointer to fb_fillrect structure
+ *
+ * Supported for : 13506, 13806 (and probably more)
+ * Not supported : 13505,
+ *
+ * Accelerated function for fb_fillrect through
+ * bitblt soldfill.
+ *
+ **/
 void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect *rect)
 {
 	u32 screen_stride, dest;
-	
-	/* bytes per width line */
+		
+	/* bytes per xres line */
 	screen_stride = ((info->var.xres) * (info->var.bits_per_pixel >> 3));
 	
-	/* bits to starting point */
+	/* bytes to starting point */
 	dest = ((rect->dy * screen_stride) + (info->var.bits_per_pixel >> 3));
 
-	printk(KERN_ERR "s1d13xxxfb_bitblt : request solid_fill\n"
+	dbg("s1d13xxxfb_bitblt : request solid_fill\n"
 				"         dx=%d, dy=%d, stride=%d, dest=%d\n"
 				"         rect_width=%d, rect_height=%d\n",
 				rect->dx, rect->dy, screen_stride, dest,
 				rect->width, rect->height);
 
-	printk(KERN_ERR "s1d13xxxfb_bitblt : xres=%d, yres=%d, bpp=%d\n",
+	dbg("s1d13xxxfb_bitblt : xres=%d, yres=%d, bpp=%d\n",
 				info->var.xres, info->var.yres,
 				info->var.bits_per_pixel);
 
@@ -517,7 +504,8 @@ void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect 
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_CTL1, (info->var.bits_per_pixel >> 4));
 
 	/* set the memory offset for the bblt in word sizes */
-	s1d13xxxfb_writereg_w(info->par, S1DREG_BBLT_MEM_OFF0, (screen_stride >> 1));
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_MEM_OFF0, (screen_stride >> 1) & 0xff);
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_MEM_OFF1, (screen_stride >> 9));
 
 	/* and away we go.... */
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_CTL0, 0x80);
@@ -527,7 +515,6 @@ void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect 
 }
 
 /* framebuffer information structures */
-
 static struct fb_ops s1d13xxxfb_fbops = {
 	.owner		= THIS_MODULE,
 	.fb_set_par	= s1d13xxxfb_set_par,
@@ -536,7 +523,7 @@ static struct fb_ops s1d13xxxfb_fbops = {
 
 	.fb_pan_display	= s1d13xxxfb_pan_display,
 
-	/* to be replaced by any acceleration we can */
+	/* gets replaced at chip detection time */
 	.fb_fillrect	= cfb_fillrect,
 	.fb_copyarea	= cfb_copyarea,
 	.fb_imageblit	= cfb_imageblit,
@@ -789,7 +776,6 @@ s1d13xxxfb_probe(struct platform_device *pdev)
 		goto bail;
 	}
 
-
 	info->fix = s1d13xxxfb_fix;
 	info->fix.mmio_start = pdev->resource[1].start;
 	info->fix.mmio_len = pdev->resource[1].end - pdev->resource[1].start +1;
@@ -799,14 +785,17 @@ s1d13xxxfb_probe(struct platform_device *pdev)
 	printk(KERN_INFO PFX "regs mapped at 0x%p, fb %d KiB mapped at 0x%p\n",
 	       default_par->regs, info->fix.smem_len / 1024, info->screen_base);
 
+	/* 
+	 * enable proper acceleration for the detected chips
+	 * this will get expanded and probably seperated 
+	 */
+	if ((default_par->prod_id & S1D13506_PROD_ID) || (default_par->prod_id & S1D13806_PROD_ID)) {
+	    s1d13xxxfb_fbops.fb_fillrect = s1d13xxxfb_bitblt_solidfill;
+	}
+
 	info->par = default_par;
 	info->fbops = &s1d13xxxfb_fbops;
 	info->flags = FBINFO_DEFAULT | FBINFO_HWACCEL_YPAN;
-
-	/* here we add the accelerations we got for each card */
-	if (default_par->prod_id & S1D13506_PROD_ID & S1D13806_PROD_ID) {
-	    info->fbops->fb_fillrect = s1d13xxxfb_bitblt_solidfill;
-	}
 
 	/* perform "manual" chip initialization, if needed */
 	if (pdata && pdata->initregs)
