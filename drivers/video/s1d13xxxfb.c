@@ -400,10 +400,14 @@ u8 bltbit_wait_bitset(struct fb_info *info, u8 bit, int timeout)
 	return timeout;
 }
 
-/*
+/**
+ * bltbit_wait_bitclear - waits for change in register value
+ * @info : frambuffer structure
+ * @bit  : value currently in register
+ * @timeout : ...
  *
- * waits until register changes FROM bit
- *
+ * waits until value changes FROM bit
+ * 
  */
 u8 bltbit_wait_bitclear(struct fb_info *info, u8 bit, int timeout)
 {
@@ -444,6 +448,30 @@ u8 bltbit_fifo_status(struct fb_info *info)
 		return 1;
 
 	return 0;
+}
+
+void s1d13xxxfb_bitblt_copyarea(struct fb_info *info, const struct fb_copyarea *area)
+{
+
+    u32 dx = area->dx, dy = area->dy;
+    u32 sx = area->sx, sy = area->sy;
+    u32 height = area->height, width = area->width;
+    u32 dst, src;
+    int nwords;
+
+    /* bytes per xres line */
+    screen_stride = ((info->var.xres) * (info->var.bits_per_pixel >> 3));
+    
+    /* bytes to starting point */
+    dst = ((dy * screen_stride) + (info->var.bits_per_pixel >> 3));
+
+    /* bytes to source point */
+    src = ((sy * screen_stride) + (info->var.bits_per_pixel >> 3));
+
+    
+
+
+
 }
 
 /**
@@ -785,17 +813,31 @@ s1d13xxxfb_probe(struct platform_device *pdev)
 	printk(KERN_INFO PFX "regs mapped at 0x%p, fb %d KiB mapped at 0x%p\n",
 	       default_par->regs, info->fix.smem_len / 1024, info->screen_base);
 
-	/* 
-	 * enable proper acceleration for the detected chips
-	 * this will get expanded and probably seperated 
-	 */
-	if ((default_par->prod_id & S1D13506_PROD_ID) || (default_par->prod_id & S1D13806_PROD_ID)) {
-	    s1d13xxxfb_fbops.fb_fillrect = s1d13xxxfb_bitblt_solidfill;
-	}
-
 	info->par = default_par;
+	info->par = FBINFO_DEFAULT | FBINFO_HWACCEL_YPAN;
+
+	/** 
+	 * set the specifics for detected chip
+	 *
+	 * 
+	 *
+	 */
+	
+	/* S1D13506 flags and accels */
+	if (default_par->prod_id & S1D13506_PROD_ID) {
+	    s1d13xxxfb_fbops.fb_fillrect = s1d13xxxfb_bitblt_solidfill;
+	    info->par = FBINFO_DEFAULT | FBINFO_HWACCEL_YPAN;
+	
+	}	    
+	
+	/* S1D13806 flags and accels */
+	if (default_par->prod_id & S1D13806_PROD_ID) {
+	    s1d13xxxfb_fbops.fb_fillrect = s1d13xxxfb_bitblt_solidfill;
+	    info->par = FBINFO_DEFAULT | FBINFO_HWACCEL_YPAN;
+	}
+	
+	/* set the ops */	
 	info->fbops = &s1d13xxxfb_fbops;
-	info->flags = FBINFO_DEFAULT | FBINFO_HWACCEL_YPAN;
 
 	/* perform "manual" chip initialization, if needed */
 	if (pdata && pdata->initregs)
