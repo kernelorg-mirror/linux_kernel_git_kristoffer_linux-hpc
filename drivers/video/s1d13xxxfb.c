@@ -47,6 +47,15 @@
 #define dbg(fmt, args...) do { } while (0)
 #endif
 
+/* to somewhat limit the output we use this for 
+   bitblit bugtracking */
+
+#if 0
+#define dbg_bitblt(fmt, args...) do {printk(KERN_ERR fmt, ## args); } while(0)
+#else
+#define dbg_bitblt(fmt, args...) do { } while (0)
+#endif
+
 static DEFINE_SPINLOCK(s1d13xxxfb_bitblt_lock);
 
 /*
@@ -524,11 +533,11 @@ void s1d13xxxfb_bitblt_copyarea(struct fb_info *info, const struct fb_copyarea *
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_MEM_OFF0, (stride >> 1) & 0xff);
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_MEM_OFF1, (stride >> 9));
 
-	printk(KERN_ERR "s1d13xxxfb_bitblt_copyarea : dx=%d, dy=%d\n", dx, dy);
-	printk(KERN_ERR "s1d13xxxfb_bitblt_copyarea : sx=%d, sy=%d\n", sx, sy);
-	printk(KERN_ERR "s1d13xxxfb_bitblt_copyarea : width=%d, height=%d\n", width - 1, height - 1);
-	printk(KERN_ERR "s1d13xxxfb_bitblt_copyarea : stride=%d\n", stride);
-	printk(KERN_ERR "s1d13xxxfb_bitblt_copyarea : bpp=%d=0x0%d, mem_offset1=%d, mem_offset2=%d\n", bpp, (bpp >> 1), (stride >> 1) & 0xff, stride >> 9);
+	dbg_bitblt("s1d13xxxfb_bitblt_copyarea : dx=%d, dy=%d\n", dx, dy);
+	dbg_bitblt("s1d13xxxfb_bitblt_copyarea : sx=%d, sy=%d\n", sx, sy);
+	dbg_bitblt("s1d13xxxfb_bitblt_copyarea : width=%d, height=%d\n", width - 1, height - 1);
+	dbg_bitblt("s1d13xxxfb_bitblt_copyarea : stride=%d\n", stride);
+	dbg_bitblt("s1d13xxxfb_bitblt_copyarea : bpp=%d=0x0%d, mem_offset1=%d, mem_offset2=%d\n", bpp, (bpp >> 1), (stride >> 1) & 0xff, stride >> 9);
 
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_CC_EXP, 0x0c);
 
