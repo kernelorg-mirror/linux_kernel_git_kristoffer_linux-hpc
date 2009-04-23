@@ -289,17 +289,15 @@ static int __init jornada720_init(void)
 	
 	/* Need to disable this so we dont get frozen! */
 	sa1110_mb_disable();
-#endif
 
-#ifdef CONFIG_SA1100_JORNADA720_FLASHROM
 	PPSR &= (SA1100_PPDR_LFCLK | 0x80 | 0x10);
-	udelay(100);
+	udelay(200);
 	
 	PPDR |= (SA1100_PPDR_LFCLK | 0x80 | 0x10);
-	udelay(100);
+	udelay(200);
 	
 	PPSR |= SA1100_PPDR_LFCLK;
-	udelay(100);
+	udelay(200);
 	
 	GPSR = 0x02000000;
 	GPDR |= 0x20000000;
@@ -308,6 +306,7 @@ static int __init jornada720_init(void)
 	Ser4SSSR = 0x0;
 	Ser4SSCR1 = 0x18;
 	Ser4SSCR0 = 0x0387;
+	udelay(200);
 #endif
 
 	ret = platform_add_devices(devices, ARRAY_SIZE(devices));

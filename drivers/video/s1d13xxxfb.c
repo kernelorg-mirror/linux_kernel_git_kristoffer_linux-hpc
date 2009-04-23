@@ -50,7 +50,7 @@
 /* to somewhat limit the output we use this for 
    bitblit bugtracking */
 
-#if 0
+#if 1
 #define dbg_bitblt(fmt, args...) do {printk(KERN_ERR fmt, ## args); } while(0)
 #else
 #define dbg_bitblt(fmt, args...) do { } while (0)
@@ -481,11 +481,6 @@ void s1d13xxxfb_bitblt_copyarea(struct fb_info *info, const struct fb_copyarea *
 	bpp = (info->var.bits_per_pixel >> 3);
 	stride = bpp * info->var.xres;
 
-//	/* for some reason we can get requests
-//	   that are larger than the actual screen */
-//	if ((sy + height) >= info->var.yres) 
-//	    height = (info->var.yres - area->sy);
-		
 	/* reverse, calculate the last pixel in rectangle */
 	if ((dy > sy) || ((dy == sy) && (dx >= sx))) {
 		dst = (((dy + height - 1) * stride) + (bpp * (dx + width - 1)));
@@ -564,7 +559,7 @@ void s1d13xxxfb_bitblt_copyarea(struct fb_info *info, const struct fb_copyarea *
 void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect *rect)
 {
 	u32 screen_stride, dest;
-	u32 fg, pat;
+	u32 fg;
 	u32 bpp = (info->var.bits_per_pixel >> 3);
 	
 	/* grab spinlock */
@@ -576,15 +571,15 @@ void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect 
 	/* bytes to starting point */
 	dest = ((rect->dy * screen_stride) + (bpp * rect->dx));
 
-	printk(KERN_ERR "s1d13xxxfb_bitblt_solidfill : dx=%d, dy=%d, stride=%d, dest=%d\n"
+	dbg_bitblt("s1d13xxxfb_bitblt_solidfill : dx=%d, dy=%d, stride=%d, dest=%d\n"
 	                "s1d13xxxfb_bitblt_solidfill : rect_width=%d, rect_height=%d\n",
 				rect->dx, rect->dy, screen_stride, dest,
 				rect->width - 1, rect->height - 1);
 
-	printk(KERN_ERR "s1d13xxxfb_bitblt_solidfill : xres=%d, yres=%d, bpp=%d\n",
+	dbg_bitblt("s1d13xxxfb_bitblt_solidfill : xres=%d, yres=%d, bpp=%d\n",
 				info->var.xres, info->var.yres,
 				info->var.bits_per_pixel);
-	printk(KERN_ERR "s1d13xxxfb_bitblt_solidfill : ROP=%d\n", rect->rop);
+	dbg_bitblt("s1d13xxxfb_bitblt_solidfill : ROP=%d\n", rect->rop);
 
 	/* We split the destination into the three registers */
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_DST_START0, (dest & 0x00ff));
@@ -598,6 +593,16 @@ void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect 
 	/* give information regarding rectangel height */
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_HEIGHT0, ((rect->height) & 0x00ff) - 1);
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_HEIGHT1, (rect->height >> 8));
+
+	if (info->fix.visual == FB_VISUAL_TRUECOLOR || 
+	    info->fix.visual == FB_VISUAL_DIRECTCOLOR) {
+	    fg = ((u32 *)info->pseudo_palette)[rect->color];
+	    dbg_bitblt("s1d13xxxfb_bitblt_solidfill : TRUECOLOR/DIRECTCOLOR\n");
+	    dbg_bitblt("s1d13xxxfb_bitblt_solidfill : pseudo_palette[%d] = %d\n", rect->color, fg);
+	} else {
+	    fg = rect->color;
+	    dbg_bitblt("s1d13xxxfb_bitblt_solidfill : color = %d\n", fg);
+	}
 
 	/* set foreground color */
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_FGC0, (fg && 0xff));
@@ -903,7 +908,7 @@ s1d13xxxfb_probe(struct platform_device *pdev)
 
 	/* S1D13506 flags and accels */
 	if (prod_id == S1D13506_PROD_ID) {
-	    info->fbops->fb_fillrect = s1d13xxxfb_bitblt_solidfill;
+//	    info->fbops->fb_fillrect = s1d13xxxfb_bitblt_solidfill;
 	    info->fbops->fb_copyarea = s1d13xxxfb_bitblt_copyarea;
 	    info->flags = FBINFO_DEFAULT | FBINFO_HWACCEL_YPAN | FBINFO_HWACCEL_FILLRECT | FBINFO_HWACCEL_COPYAREA;
 	}	    
