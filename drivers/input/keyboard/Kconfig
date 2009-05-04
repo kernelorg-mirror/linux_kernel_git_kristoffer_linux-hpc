@@ -250,6 +250,15 @@ config KEYBOARD_HP7XX
 	  To compile this driver as a module, choose M here: the
 	  module will be called jornada720_kbd.
 
+config KEYBOARD_HP820
+	tristate "HP Jornada 820 keyboard"
+	help
+	  Say Y here if you have a HP Jornada 820 and want to support
+	  the built-in keyboard.
+	  
+	  To compile this driver as a module, choose M here: the
+	  module will be called jornada820_kbd.
+
 config KEYBOARD_OMAP
 	tristate "TI OMAP keypad support"
 	depends on (ARCH_OMAP1 || ARCH_OMAP2)
