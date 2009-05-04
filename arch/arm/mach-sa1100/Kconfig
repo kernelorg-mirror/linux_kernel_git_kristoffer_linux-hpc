@@ -118,6 +118,12 @@ config SA1100_JORNADA720_SSP
 	  keyboard, touchscreen, backlight and battery. This driver also activates
 	  the generic SSP which it extends.
 
+config SA1100_JORNADA820
+	bool "HP Jornada 820"
+	help
+	  Say Y here if you want to build an kernel for the
+	  HP Jornada 820 handheld computer.
+	  
 config SA1100_HACKKIT
 	bool "HackKit Core CPU Board"
 	help

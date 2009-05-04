@@ -10,17 +10,20 @@
 #include <linux/init.h>
 #include <linux/mm.h>
 #include <linux/device.h>
+
 #include <asm/setup.h>
+#include <asm/irq.h>
+#include <asm/delay.h>
 #include <asm/mach/arch.h>
 #include <asm/mach/map.h>
 #include <asm/mach/serial_sa1100.h>
-#include <asm/irq.h>
-#include <asm/hardware.h>
-#include <asm/hardware/sa1101.h>
 #include <asm/hardware/ssp.h>
-#include <asm/delay.h>
-#include "generic.h"
 
+#include <mach/hardware.h>
+#include <mach/jornada820.h>
+#include <mach/SA-1101.h>
+
+#include "generic.h"
 
 static struct resource sa1101_resources[] = {
 	[0] = {

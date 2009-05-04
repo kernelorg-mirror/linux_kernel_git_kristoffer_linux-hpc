@@ -34,6 +34,8 @@ obj-$(CONFIG_SA1100_JORNADA720)		+= jornada720.o
 obj-$(CONFIG_SA1100_JORNADA720_SSP)	+= jornada720_ssp.o
 obj-$(CONFIG_SA1100_JORNADA720_APM)	+= jornada720_apm.o
 
+obj-$(CONFIG_SA1100_JORNADA820)		+= jornada820.o
+
 obj-$(CONFIG_SA1100_LART)		+= lart.o
 led-$(CONFIG_SA1100_LART)		+= leds-lart.o
 
