@@ -286,22 +286,36 @@ void cfb_fillrect(struct fb_info *p, const struct fb_fillrect *rect)
 	int bits = BITS_PER_LONG, bytes = bits >> 3;
 	u32 bpp = p->var.bits_per_pixel;
 	unsigned long __iomem *dst;
+	unsigned long bla;
 	int dst_idx, left;
 
 	if (p->state != FBINFO_STATE_RUNNING)
 		return;
 
 	if (p->fix.visual == FB_VISUAL_TRUECOLOR ||
-	    p->fix.visual == FB_VISUAL_DIRECTCOLOR )
+	    p->fix.visual == FB_VISUAL_DIRECTCOLOR ) {
+		printk(KERN_ERR "cfb_fillrect : TRUECOLOR/DIRECTCOLOR\n");
 		fg = ((u32 *) (p->pseudo_palette))[rect->color];
-	else
+		printk(KERN_ERR "cfb_fillrect : pseudo_palette[%d] = %d\n", rect->color, fg);
+	} else
 		fg = rect->color;
 
 	pat = pixel_to_pat( bpp, fg);
 
+	printk(KERN_ERR "cfb_fillrect : bpp=%d, rect_width=%d, rect_height=%d\n", bpp, width, height);
+	printk(KERN_ERR "cfb_fillrect : pat=%d\n", pat);
+	printk(KERN_ERR "cfb_fillrect : dx=%d, dy=%d\n", rect->dx, rect->dy);
+	
+	bla = rect->dy*p->fix.line_length*8+rect->dx*bpp;
+		
 	dst = (unsigned long __iomem *)((unsigned long)p->screen_base & ~(bytes-1));
 	dst_idx = ((unsigned long)p->screen_base & (bytes - 1))*8;
 	dst_idx += rect->dy*p->fix.line_length*8+rect->dx*bpp;
+
+	printk(KERN_ERR "cfb_fillrect : dst=%d\n", bla);	
+	printk(KERN_ERR "cfb_fillrect : dst_idx=%d\n",dst_idx);
+	printk(KERN_ERR "cfb_fillrect : fix.line_length=%d\n", p->fix.line_length);
+		
 	/* FIXME For now we support 1-32 bpp only */
 	left = bits % bpp;
 	if (p->fbops->fb_sync)
