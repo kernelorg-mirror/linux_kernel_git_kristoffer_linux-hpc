@@ -47,10 +47,10 @@
 #define dbg(fmt, args...) do { } while (0)
 #endif
 
-/* to somewhat limit the output we use this for 
+/* to limit the output we use this for
    bitblit bugtracking */
 
-#if 1
+#if 0
 #define dbg_bitblt(fmt, args...) do {printk(KERN_ERR fmt, ## args); } while(0)
 #else
 #define dbg_bitblt(fmt, args...) do { } while (0)
@@ -560,7 +560,7 @@ void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect 
 {
 	u32 screen_stride, dest;
 	u32 fg;
-	u32 bpp = (info->var.bits_per_pixel >> 3);
+	u16 bpp = (info->var.bits_per_pixel >> 3);
 	
 	/* grab spinlock */
 	spin_lock(&s1d13xxxfb_bitblt_lock);
@@ -572,7 +572,7 @@ void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect 
 	dest = ((rect->dy * screen_stride) + (bpp * rect->dx));
 
 	dbg_bitblt("s1d13xxxfb_bitblt_solidfill : dx=%d, dy=%d, stride=%d, dest=%d\n"
-	                "s1d13xxxfb_bitblt_solidfill : rect_width=%d, rect_height=%d\n",
+			"s1d13xxxfb_bitblt_solidfill : rect_width=%d, rect_height=%d\n",
 				rect->dx, rect->dy, screen_stride, dest,
 				rect->width - 1, rect->height - 1);
 
@@ -594,20 +594,20 @@ void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect 
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_HEIGHT0, ((rect->height) & 0x00ff) - 1);
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_HEIGHT1, (rect->height >> 8));
 
-	if (info->fix.visual == FB_VISUAL_TRUECOLOR || 
-	    info->fix.visual == FB_VISUAL_DIRECTCOLOR) {
-	    fg = ((u32 *)info->pseudo_palette)[rect->color];
-	    dbg_bitblt("s1d13xxxfb_bitblt_solidfill : TRUECOLOR/DIRECTCOLOR\n");
-	    dbg_bitblt("s1d13xxxfb_bitblt_solidfill : pseudo_palette[%d] = %d\n", rect->color, fg);
+	if (info->fix.visual == FB_VISUAL_TRUECOLOR ||
+		info->fix.visual == FB_VISUAL_DIRECTCOLOR) {
+		fg = ((u32 *)info->pseudo_palette)[rect->color];
+		dbg_bitblt("s1d13xxxfb_bitblt_solidfill : TRUECOLOR/DIRECTCOLOR\n");
+		dbg_bitblt("s1d13xxxfb_bitblt_solidfill : pseudo_palette[%d] = %d\n", rect->color, fg);
 	} else {
-	    fg = rect->color;
-	    dbg_bitblt("s1d13xxxfb_bitblt_solidfill : color = %d\n", fg);
+		fg = rect->color;
+		dbg_bitblt("s1d13xxxfb_bitblt_solidfill : color = %d\n", rect->color);
 	}
 
 	/* set foreground color */
-	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_FGC0, (fg && 0xff));
+	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_FGC0, (fg & 0xff));
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_FGC1, (fg >> 8) & 0xff);
-
+	
 	/* set rectangual region of memory (rectangle and not linear) */
 	s1d13xxxfb_writereg(info->par, S1DREG_BBLT_CTL0, 0x0);
 
@@ -626,7 +626,8 @@ void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect 
 
 	/* wait until its done */
 	bltbit_wait_bitclear(info, 0x80, 8000);
-	
+
+	/* let others play */
 	spin_unlock(&s1d13xxxfb_bitblt_lock);
 }
 
@@ -808,7 +809,6 @@ s1d13xxxfb_probe(struct platform_device *pdev)
 	if (pdata && pdata->platform_init_video)
 		pdata->platform_init_video();
 
-
 	if (pdev->num_resources != 2) {
 		dev_err(&pdev->dev, "invalid num_resources: %i\n",
 		       pdev->num_resources);
@@ -894,32 +894,27 @@ s1d13xxxfb_probe(struct platform_device *pdev)
 
 	info->fix = s1d13xxxfb_fix;
 	info->fix.mmio_start = pdev->resource[1].start;
-	info->fix.mmio_len = pdev->resource[1].end - pdev->resource[1].start +1;
+	info->fix.mmio_len = pdev->resource[1].end - pdev->resource[1].start + 1;
 	info->fix.smem_start = pdev->resource[0].start;
-	info->fix.smem_len = pdev->resource[0].end - pdev->resource[0].start +1;
+	info->fix.smem_len = pdev->resource[0].end - pdev->resource[0].start + 1;
 
 	printk(KERN_INFO PFX "regs mapped at 0x%p, fb %d KiB mapped at 0x%p\n",
 	       default_par->regs, info->fix.smem_len / 1024, info->screen_base);
 
-	/* set default and if needed change it */
 	info->par = default_par;
 	info->flags = FBINFO_DEFAULT | FBINFO_HWACCEL_YPAN;
 	info->fbops = &s1d13xxxfb_fbops;
 
-	/* S1D13506 flags and accels */
-	if (prod_id == S1D13506_PROD_ID) {
-//	    info->fbops->fb_fillrect = s1d13xxxfb_bitblt_solidfill;
-	    info->fbops->fb_copyarea = s1d13xxxfb_bitblt_copyarea;
-	    info->flags = FBINFO_DEFAULT | FBINFO_HWACCEL_YPAN | FBINFO_HWACCEL_FILLRECT | FBINFO_HWACCEL_COPYAREA;
-	}	    
-	
-	/* S1D13806 flags and accels */
-	if (prod_id == S1D13806_PROD_ID) {
-	    info->fbops->fb_fillrect = s1d13xxxfb_bitblt_solidfill;
-	    info->fbops->fb_copyarea = s1d13xxxfb_bitblt_copyarea;
-	    info->flags = FBINFO_DEFAULT | FBINFO_HWACCEL_YPAN | FBINFO_HWACCEL_FILLRECT | FBINFO_HWACCEL_COPYAREA;
+	switch(prod_id) {
+	    case S1D13506_PROD_ID : /* activate acceleration */
+		info->fbops->fb_fillrect = s1d13xxxfb_bitblt_solidfill;
+		info->fbops->fb_copyarea = s1d13xxxfb_bitblt_copyarea;
+		info->flags = FBINFO_DEFAULT | FBINFO_HWACCEL_YPAN | FBINFO_HWACCEL_FILLRECT | 	FBINFO_HWACCEL_COPYAREA;
+		break;
+	    default :
+		break;
 	}
-	
+
 	/* perform "manual" chip initialization, if needed */
 	if (pdata && pdata->initregs)
 		s1d13xxxfb_runinit(info->par, pdata->initregs, pdata->initregssize);
