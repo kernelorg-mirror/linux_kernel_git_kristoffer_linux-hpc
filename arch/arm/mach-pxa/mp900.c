@@ -25,6 +25,13 @@
 #include <asm/mach/arch.h>
 #include "generic.h"
 
+#include <video/s1d13xxxfb.h>
+
+#define EPSONREGSTART	0x0C000000
+#define EPSONREGLEN	0x00200000
+#define EPSONFBSTART	0x0C200000
+#define EPSONFBLEN	1280*1024
+
 static void isp116x_pfm_delay(struct device *dev, int delay)
 {
 
@@ -64,9 +71,29 @@ static struct resource isp116x_pfm_resources[] = {
 		},
 };
 
+static struct resource s1d13xxxfb_resources[] = {
+	[0] =	{
+		.start	= EPSONFBSTART,
+		.end	= EPSONFBSTART + EPSONFBLEN,
+		.flags	= IORESOURCE_MEM,
+		},
+	[1] =	{
+		.start	= EPSONREGSTART,
+		.end	= EPSONREGSTART + EPSONREGLEN,
+		.flags	= IORESOURCE_MEM,
+		}
+};
+
 static struct platform_device mp900c_dummy_device = {
 	.name		= "mp900c_dummy",
 	.id		= -1,
+};
+
+static struct platform_device s1d13xxxfb_device = {
+	.name		= S1D_DEVICENAME,
+	.id		= 0,
+	.num_resources	= ARRAY_SIZE(s1d13xxxfb_resources),
+	.resource	= s1d13xxxfb_resources,
 };
 
 static struct platform_device mp900c_usb = {
@@ -79,6 +106,7 @@ static struct platform_device mp900c_usb = {
 static struct platform_device *devices[] __initdata = {
 	&mp900c_dummy_device,
 	&mp900c_usb,
+	&s1d13xxxfb_device,
 };
 
 static void __init mp900c_init(void)
