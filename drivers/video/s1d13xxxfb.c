@@ -39,7 +39,7 @@
 #define PFX	"s1d13xxxfb: "
 #define BLIT	"s1d13xxxfb_bitblt: "
 
-/**
+/*
  * set this to enable debugging on general functions
  */
 #if 0
@@ -48,7 +48,7 @@
 #define dbg(fmt, args...) do { } while (0)
 #endif
 
-/**
+/*
  * set this to enable debugging on 2D acceleration
  */
 #if 0
@@ -57,12 +57,12 @@
 #define dbg_blit(fmt, args...) do { } while (0)
 #endif
 
-/**
+/*
  * we make sure only one bitblt operation is running
  */
 static DEFINE_SPINLOCK(s1d13xxxfb_bitblt_lock);
 
-/**
+/*
  * list of card production ids
  */
 static const int s1d13xxxfb_prod_ids[] = {
@@ -71,7 +71,7 @@ static const int s1d13xxxfb_prod_ids[] = {
 	S1D13806_PROD_ID,
 };
 
-/**
+/*
  * List of card strings
  */
 static const char *s1d13xxxfb_prod_names[] = {
@@ -80,7 +80,7 @@ static const char *s1d13xxxfb_prod_names[] = {
 	"S1D13806",
 };
 
-/**
+/*
  * here we define the default struct fb_fix_screeninfo
  */
 static struct fb_fix_screeninfo __devinitdata s1d13xxxfb_fix = {
@@ -416,7 +416,8 @@ s1d13xxxfb_pan_display(struct fb_var_screeninfo *var, struct fb_info *info)
  *
  *	waits until value changes INTO bit
  */
-u8 bltbit_wait_bitset(struct fb_info *info, u8 bit, int timeout)
+static u8
+bltbit_wait_bitset(struct fb_info *info, u8 bit, int timeout)
 {
 	while (!(s1d13xxxfb_readreg(info->par, S1DREG_BBLT_CTL0) & bit)) {
 		udelay(10);
@@ -438,7 +439,8 @@ u8 bltbit_wait_bitset(struct fb_info *info, u8 bit, int timeout)
  *	waits until value changes FROM bit
  *
  */
-u8 bltbit_wait_bitclear(struct fb_info *info, u8 bit, int timeout)
+static u8
+bltbit_wait_bitclear(struct fb_info *info, u8 bit, int timeout)
 {
 	while (s1d13xxxfb_readreg(info->par, S1DREG_BBLT_CTL0) & bit) {
 		udelay(10);
@@ -457,7 +459,8 @@ u8 bltbit_wait_bitclear(struct fb_info *info, u8 bit, int timeout)
  *
  *	returns number of free words in buffer
  */
-u8 bltbit_fifo_status(struct fb_info *info)
+static u8
+bltbit_fifo_status(struct fb_info *info)
 {
 	u8 status;
 
@@ -486,7 +489,8 @@ u8 bltbit_fifo_status(struct fb_info *info)
  *	supports (atleast) S1D13506
  *
  */
-void s1d13xxxfb_bitblt_copyarea(struct fb_info *info, const struct fb_copyarea *area)
+static void
+s1d13xxxfb_bitblt_copyarea(struct fb_info *info, const struct fb_copyarea *area)
 {
 	u32 dst, src;
 	u32 stride;
@@ -576,7 +580,8 @@ void s1d13xxxfb_bitblt_copyarea(struct fb_info *info, const struct fb_copyarea *
  *	supports (atleast 13506)
  *
  **/
-void s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect *rect)
+static void
+s1d13xxxfb_bitblt_solidfill(struct fb_info *info, const struct fb_fillrect *rect)
 {
 	u32 screen_stride, dest;
 	u32 fg;
