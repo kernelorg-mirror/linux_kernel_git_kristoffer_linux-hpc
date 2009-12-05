@@ -28,7 +28,7 @@
 #define EPSONREGSTART	0x0C000000
 #define EPSONREGLEN	0x00200000
 #define EPSONFBSTART	0x0C200000
-#define EPSONFBLEN	1280*1024*2
+#define EPSONFBLEN	1280*1024
 
 static void isp116x_pfm_delay(struct device *dev, int delay)
 {
