@@ -74,4 +74,4 @@ pxa2xx_cs-$(CONFIG_MACH_MAINSTONE)		+= pxa2xx_mainstone.o
 pxa2xx_cs-$(CONFIG_PXA_SHARPSL)			+= pxa2xx_sharpsl.o
 pxa2xx_cs-$(CONFIG_MACH_ARMCORE)		+= pxa2xx_cm_x270.o
 pxa2xx_cs-$(CONFIG_ARCH_MP900C)			+= pxa2xx_mp900.o
-
+pxa2xx_cs-$(CONFIG_ARCH_MAUI)			+= pxa2xx_mp900.o
