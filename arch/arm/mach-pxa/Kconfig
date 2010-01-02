@@ -27,6 +27,11 @@ config ARCH_MP900C
 	bool "NEC MobilePro900C"
 	depends on ARCH_PXA
 	select PXA25x
+
+config ARCH_MAUI
+	bool "Maui Bsquare"
+	depends on ARCH_PXA
+	select PXA25x
 			
 config ARCH_LUBBOCK
 	bool "Intel DBPXA250 Development Platform"

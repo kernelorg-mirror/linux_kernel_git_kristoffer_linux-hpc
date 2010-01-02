@@ -921,7 +921,7 @@ config FB_S1D13MP900
 	select FB_CFB_IMAGEBLIT
 	help
 	  Support for S1D13XXX framebuffer device family
-	  on the NEC MobilePro900/c.
+	  on the NEC MobilePro900/c and Bsquare Maui.
 
 	  This really should not be needed as the existing S1D13XXX
 	  driver should be able to accomodate the Mobilepro900 with a

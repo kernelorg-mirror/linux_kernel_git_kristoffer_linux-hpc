@@ -295,11 +295,11 @@ config KEYBOARD_BFIN
 
 config KEYBOARD_MP900
 	tristate "MobilePro900c keyboard and touchscreen support"
-	depends on ARCH_MP900C
+	depends on ARCH_MP900C || ARCH_MAUI
 	default y
 	help
 	  This provides support for the NEC MobilePro900/c keyboard
-	  and touchscreen.
+	  and touchscreen. Also works for Bsquare Maui.
 	  Say Y or M ONLY if you are compiling a kernel for the NEC
 	  MobilePro900.
 
