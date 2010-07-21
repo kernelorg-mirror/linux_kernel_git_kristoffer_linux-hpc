@@ -294,6 +294,17 @@ config KEYBOARD_MAX7359
 	  To compile this driver as a module, choose M here: the
 	  module will be called max7359_keypad.
 
+config KEYBOARD_MP900C
+	tristate "NEC MobilePro 900c keyboard"
+	depends on MACH_MP900C
+	default y
+	help
+	  Say Y here if you have a NEC MobilePro 900c and want to
+	  support the built-in keyboard.
+
+	  To compile this driver as a module, choose M here: the
+	  module will be called mp900_kbd.
+
 config KEYBOARD_IMX
 	tristate "IMX keypad support"
 	depends on ARCH_MXC
