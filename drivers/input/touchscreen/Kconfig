@@ -217,6 +217,17 @@ config TOUCHSCREEN_MCS5000
 	  To compile this driver as a module, choose M here: the
 	  module will be called mcs5000_ts.
 
+config TOUCHSCREEN_MP900C
+	tristate "NEC MobilePro 900c touchscreen"
+	depends on MACH_MP900C
+	default y
+	help
+	  Say Y here if you have a NEC MobilePro 900c and want to
+	  support the built-in touchscreen.
+
+	  To compile this driver as a module, choose M here: the
+	  module will be called mp900_ts.
+
 config TOUCHSCREEN_MTOUCH
 	tristate "MicroTouch serial touchscreens"
 	select SERIO
