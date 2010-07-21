@@ -189,6 +189,17 @@ config BACKLIGHT_HP700
 	  If you have an HP Jornada 700 series,
 	  say Y to include backlight control driver.
 
+config BACKLIGHT_MP900C
+	tristate "NEC MobilePro 900c Backlight Driver"
+	depends on BACKLIGHT_CLASS_DEVICE && MACH_MP900C
+	default y
+	help
+	  Say Y here if you have a NEC MobilePro 900c and want to
+	  support the built-in backlight.
+
+	  To compile this driver as a module, choose M here: the
+	  module will be called mp900_bl.
+
 config BACKLIGHT_PROGEAR
 	tristate "Frontpath ProGear Backlight Driver"
 	depends on BACKLIGHT_CLASS_DEVICE && PCI && X86
