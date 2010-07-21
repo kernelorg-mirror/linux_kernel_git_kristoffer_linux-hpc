@@ -36,6 +36,17 @@ config MAX8925_POWER
 	  Say Y here to enable support for the battery charger in the Maxim
 	  MAX8925 PMIC.
 
+config MP900C_POWER
+	tristate "NEC MobilePro 900/c battery and power support"
+	depends on APM_POWER && MACH_MP900C
+	default y
+	help
+	  Say Y here if you have a NEC MobilePro 900/c and want to
+	  support the built-in battery and power button.
+
+	  To compile this driver as a module, choose M here: the
+	  module will be called mp900_pm.
+
 config WM831X_BACKUP
 	tristate "WM831X backup battery charger support"
 	depends on MFD_WM831X
