@@ -103,6 +103,13 @@ config SA1100_JORNADA720_SSP
 	  keyboard, touchscreen, backlight and battery. This driver also activates
 	  the generic SSP which it extends.
 
+config SA1100_JORNADA720_FLASHROM
+	bool "HP Jornada 720 Flashrom Support"
+	depends on SA1100_JORNADA720
+	help
+	   Choose this if you got an Hp jornada 700-series
+	   with flashrom.
+
 config SA1100_HACKKIT
 	bool "HackKit Core CPU Board"
 	select CPU_FREQ_SA1100

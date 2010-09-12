@@ -35,6 +35,9 @@
 
 #include "generic.h"
 
+#define SBI_SKCR	__REG(SA1111_VBASE)
+#define SA1100_PPDR_LFCLK	0x400
+
 /*
  * HP Documentation referred in this file:
  * http://www.jlime.com/downloads/development/docs/jornada7xx/jornada720.txt
@@ -253,19 +256,44 @@ static int __init jornada720_init(void)
 {
 	int ret = -ENODEV;
 
-	if (machine_is_jornada720()) {
-		/* we want to use gpio20 as input to drive the clock of our uart 3 */
-		GPDR |= GPIO_GPIO20;	/* Clear gpio20 pin as input */
-		TUCR = TUCR_VAL;
-		GPSR = GPIO_GPIO20;	/* start gpio20 pin */
-		udelay(1);
-		GPCR = GPIO_GPIO20;	/* stop gpio20 */
-		udelay(1);
-		GPSR = GPIO_GPIO20;	/* restart gpio20 */
-		udelay(20);		/* give it some time to restart */
+	printk(KERN_INFO "HP Jornada 710/720/728 Machine Init\n");
 
-		ret = platform_add_devices(devices, ARRAY_SIZE(devices));
-	}
+	/* we want to use gpio20 as input to drive the clock of our uart 3 */
+	GPDR |= GPIO_GPIO20;	/* Clear gpio20 pin as input */
+	TUCR = TUCR_VAL;
+	GPSR = GPIO_GPIO20;	/* start gpio20 pin */
+	udelay(50);
+	GPCR = GPIO_GPIO20;	/* stop gpio20 */
+	udelay(50);
+	GPSR = GPIO_GPIO20;	/* restart gpio20 */
+	udelay(50);		/* give it some time to restart */
+
+#ifdef CONFIG_SA1100_JORNADA720_FLASHROM
+	SBI_SKCR = SKCR_OE_EN | SKCR_PLL_BYPASS | SKCR_RDYEN | SKCR_RCLKEN;
+	mdelay(500);
+
+	/* disable so we dont get frozen! */
+	sa1110_mb_disable();
+
+	PPSR &= (SA1100_PPDR_LFCLK | 0x80 | 0x10);
+	udelay(200);
+
+	PPDR |= (SA1100_PPDR_LFCLK | 0x80 | 0x10);
+	udelay(200);
+
+	PPSR |= SA1100_PPDR_LFCLK;
+
+	GPSR = 0x02000000;
+	GPDR |= 0x2000000;
+	Ser4SSCR0 = 0x0307;
+	Ser4MCCR0 = 0x0;
+	Ser4SSSR = 0x0;
+	Ser4SSCR1 = 0x18;
+	Ser4SSCR0 = 0x0387;
+	udelay(200);
+#endif
+
+	ret = platform_add_devices(devices, ARRAY_SIZE(devices));
 
 	return ret;
 }
