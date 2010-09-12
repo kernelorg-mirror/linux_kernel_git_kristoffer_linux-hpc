@@ -705,6 +705,7 @@ __sa1111_probe(struct device *me, struct resource *mem, int irq)
 	dev_set_drvdata(sachip->dev, sachip);
 
 	sachip->phys = mem->start;
+	sachip->irq_base = ((struct sa1111_platform_data *)(me->platform_data))->irq_base;
 	sachip->irq = irq;
 
 	/*
