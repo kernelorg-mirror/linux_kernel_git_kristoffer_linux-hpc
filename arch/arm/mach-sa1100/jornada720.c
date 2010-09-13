@@ -284,7 +284,7 @@ static int __init jornada720_init(void)
 	PPSR |= SA1100_PPDR_LFCLK;
 
 	GPSR = 0x02000000;
-	GPDR |= 0x2000000;
+	GPDR |= 0x20000000;
 	Ser4SSCR0 = 0x0307;
 	Ser4MCCR0 = 0x0;
 	Ser4SSSR = 0x0;
@@ -381,7 +381,7 @@ static struct flash_platform_data jornada720_flash_data = {
 
 static struct resource jornada720_flash_resource = {
 	.start		= SA1100_CS0_PHYS,
-	.end		= SA1100_CS0_PHYS + SZ_32M - 1,
+	.end		= SA1100_CS0_PHYS + SZ_64M - 1,
 	.flags		= IORESOURCE_MEM,
 };
 
