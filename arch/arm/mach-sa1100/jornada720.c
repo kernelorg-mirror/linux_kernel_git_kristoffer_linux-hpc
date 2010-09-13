@@ -268,6 +268,7 @@ static struct platform_device *devices[] __initdata = {
 static int __init jornada720_init(void)
 {
 	int ret = -ENODEV;
+	int i;
 
 	printk(KERN_INFO "HP Jornada 710/720/728 Machine Init\n");
 
@@ -288,6 +289,13 @@ static int __init jornada720_init(void)
 	/* disable so we dont get frozen! */
 	sa1110_mb_disable();
 
+	PPSR &= ~PPC_L_FCLK;
+	udelay(500);
+	PPDR |= PPC_L_FCLK;
+	udelay(500);
+	PPSR |= PPC_L_FCLK;
+	udelay(500);
+
 	PPSR &= (SA1100_PPDR_LFCLK | 0x80 | 0x10);
 	udelay(200);
 
@@ -296,14 +304,18 @@ static int __init jornada720_init(void)
 
 	PPSR |= SA1100_PPDR_LFCLK;
 
-	GPSR = 0x02000000;
-	GPDR |= 0x20000000;
+	GPSR = GPIO_GPIO25;
+	GPDR |= GPIO_GPIO25;
 	Ser4SSCR0 = 0x0307;
 	Ser4MCCR0 = 0x0;
 	Ser4SSSR = 0x0;
 	Ser4SSCR1 = 0x18;
 	Ser4SSCR0 = 0x0387;
 	udelay(200);
+
+//	cant empty this since we get stuck forever */
+//	while ((Ser4SSSR & SSSR_RNE) == 0)
+//		i = Ser4SSDR;
 #endif
 
 	ret = platform_add_devices(devices, ARRAY_SIZE(devices));
