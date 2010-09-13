@@ -36,7 +36,6 @@
 #include "generic.h"
 
 #define SBI_SKCR	__REG(SA1111_VBASE)
-#define SA1100_PPDR_LFCLK	0x400
 
 /*
  * HP Documentation referred in this file:
@@ -268,7 +267,6 @@ static struct platform_device *devices[] __initdata = {
 static int __init jornada720_init(void)
 {
 	int ret = -ENODEV;
-	int i;
 
 	printk(KERN_INFO "HP Jornada 710/720/728 Machine Init\n");
 
@@ -289,21 +287,16 @@ static int __init jornada720_init(void)
 	/* disable so we dont get frozen! */
 	sa1110_mb_disable();
 
-	PPSR &= ~PPC_L_FCLK;
+	PPSR &= (PPC_L_FCLK | 0x80 | PPC_LDD(1));
 	udelay(500);
-	PPDR |= PPC_L_FCLK;
+
+	PPDR |= (PPC_L_FCLK | 0x80 | PPC_LDD(1));
 	udelay(500);
+
 	PPSR |= PPC_L_FCLK;
 	udelay(500);
 
-	PPSR &= (SA1100_PPDR_LFCLK | 0x80 | 0x10);
-	udelay(200);
-
-	PPDR |= (SA1100_PPDR_LFCLK | 0x80 | 0x10);
-	udelay(200);
-
-	PPSR |= SA1100_PPDR_LFCLK;
-
+	/* activate mcu and set serial data */
 	GPSR = GPIO_GPIO25;
 	GPDR |= GPIO_GPIO25;
 	Ser4SSCR0 = 0x0307;
