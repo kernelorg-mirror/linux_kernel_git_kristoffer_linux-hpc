@@ -42,7 +42,6 @@
  * http://www.jlime.com/downloads/development/docs/jornada7xx/jornada720.txt
  */
 
-/* line 110 of HP's doc */
 #define TUCR_VAL	0x20000400
 
 /* memory space (line 52 of HP's doc) */
@@ -260,8 +259,8 @@ static struct platform_device *devices[] __initdata = {
 	&s1d13xxxfb_device,
 	&jornada_kbd_device,
 	&jornada_ts_device,
-	&jornada_lcd_device,
 	&jornada_bl_device,
+	&jornada_lcd_device,
 };
 
 static int __init jornada720_init(void)
@@ -270,49 +269,77 @@ static int __init jornada720_init(void)
 
 	printk(KERN_INFO "HP Jornada 710/720/728 Machine Init\n");
 
+/*
+ * PIN Settings from wince
+ *
+ * (GPDR) PINs configured as outputs (all others are inputs)
+ * GPIO8, GPIO11, GPIO17, GPIO19, GPIO20, GPIO21, GPIO24, GPIO25, GPIO27
+ *
+ * (GPSR) PINs configures as outputs with level high
+ * GPIO11, GPIO20, GPIO25
+ *
+ * (GPCR) PINs configured as pin level low
+ * GPIO08, GPIO17, GPIO19, GPIO21, GPIO24, GPIO27
+ *
+ * (GRER) PINs configured to detect rising edge GPIOs
+ * GPIO01, GPIO15, GPIO18
+ *
+ * (GFER) PINs configured to detect falling edge GPIOs
+ * GPIO15, GPIO18
+ *
+ * (GAFR) PINs configure to use alternate function
+ * GPIO21, GPIO22, GPIO27
+ *
+ * (PPDR) PIN directions (default after reset is input)
+ *  LDD(0,1,2,3) = General Purpose Output
+ *
+ * (PPSR) Pin Directions
+ *  LDD(4,5,6)
+ *  L_BIAS
+ */
+
+	GPDR |= GPIO_GPIO27; // set as output
+	udelay(50);
+	GAFR = GPIO_GPIO27; // switch to alternate function
+	udelay(50);
+
 	/* we want to use gpio20 as input to drive the clock of our uart 3 */
-	GPDR |= GPIO_GPIO20;	/* Clear gpio20 pin as input */
-	TUCR = TUCR_VAL;
+	GPDR |= GPIO_GPIO20;	/* make sure its set as ouput */
+	TUCR = TUCR_VAL; // reserve GPIO21/22 for use as MBGNT/MBREQ
 	GPSR = GPIO_GPIO20;	/* start gpio20 pin */
 	udelay(50);
-	GPCR = GPIO_GPIO20;	/* stop gpio20 */
+	GPCR = GPIO_GPIO20;	/* clear pin level gpio20 */
 	udelay(50);
 	GPSR = GPIO_GPIO20;	/* restart gpio20 */
 	udelay(50);		/* give it some time to restart */
 
-#ifdef CONFIG_SA1100_JORNADA720_FLASHROM
-	SBI_SKCR = SKCR_OE_EN | SKCR_PLL_BYPASS | SKCR_RDYEN | SKCR_RCLKEN;
+	SBI_SKCR = (SKCR_OE_EN | SKCR_PLL_BYPASS | SKCR_RDYEN | SKCR_RCLKEN);
 	mdelay(500);
 
 	/* disable so we dont get frozen! */
 	sa1110_mb_disable();
 
+	/* Reset the MCU */
 	PPSR &= (PPC_L_FCLK | 0x80 | PPC_LDD(1));
-	udelay(500);
-
-	PPDR |= (PPC_L_FCLK | 0x80 | PPC_LDD(1));
-	udelay(500);
-
-	PPSR |= PPC_L_FCLK;
-	udelay(500);
-
-	/* activate mcu and set serial data */
-	GPSR = GPIO_GPIO25;
-	GPDR |= GPIO_GPIO25;
-	Ser4SSCR0 = 0x0307;
-	Ser4MCCR0 = 0x0;
-	Ser4SSSR = 0x0;
-	Ser4SSCR1 = 0x18;
-	Ser4SSCR0 = 0x0387;
 	udelay(200);
 
-//	cant empty this since we get stuck forever */
-//	while ((Ser4SSSR & SSSR_RNE) == 0)
-//		i = Ser4SSDR;
-#endif
+	PPDR |= (PPC_L_FCLK | 0x80 | PPC_LDD(1));;
+	udelay(200);
+
+	PPSR |= PPC_L_FCLK;
+	udelay(200);
+
+	GPSR = GPIO_GPIO25;
+	GPDR |= GPIO_GPIO25;
+
+	/* MCSR0 */
+	Ser4SSCR0 = 0x0307;	// set 8-bit data, setting transmission rate
+	Ser4MCCR0 = 0x0;	// disable MCP and leave everything to the SSP
+	Ser4SSSR = 0x0;	// remove overruns (rest is read-only)
+	Ser4SSCR1 = 0x18;	// Inactive SCLK = high, starting position
+	Ser4SSCR0 = 0x0387;
 
 	ret = platform_add_devices(devices, ARRAY_SIZE(devices));
-
 	return ret;
 }
 
