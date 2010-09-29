@@ -112,7 +112,7 @@ void jornada_ssp_start(void)
 {
 	spin_lock_irqsave(&jornada_ssp_lock, jornada_ssp_flags);
 	GPCR = GPIO_GPIO25;
-	udelay(50);
+	udelay(100);
 	return;
 };
 EXPORT_SYMBOL(jornada_ssp_start);
@@ -123,6 +123,7 @@ EXPORT_SYMBOL(jornada_ssp_start);
  */
 void jornada_ssp_end(void)
 {
+	udelay(100);
 	GPSR = GPIO_GPIO25;
 	spin_unlock_irqrestore(&jornada_ssp_lock, jornada_ssp_flags);
 	return;
@@ -135,6 +136,13 @@ static int __devinit jornada_ssp_probe(struct platform_device *dev)
 
 	GPSR = GPIO_GPIO25;
 
+	PPSR &= ~PPC_L_FCLK;
+	udelay(500);
+	PPDR |= PPC_L_FCLK;
+	udelay(500);
+	PPSR |= PPC_L_FCLK;
+	udelay(500);
+
 	ret = ssp_init();
 
 	/* worked fine, lets not bother with anything else */
@@ -146,6 +154,7 @@ static int __devinit jornada_ssp_probe(struct platform_device *dev)
 	printk(KERN_WARNING "SSP: initialization failed, trying non-irq solution \n");
 
 	/* init of Serial 4 port */
+	Ser4SSCR0 = 0x0307;
 	Ser4MCCR0 = 0;
 	Ser4SSCR0 = 0x0387;
 	Ser4SSCR1 = 0x18;
