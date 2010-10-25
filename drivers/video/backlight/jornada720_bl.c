@@ -10,6 +10,7 @@
  */
 
 #include <linux/backlight.h>
+#include <linux/delay.h>
 #include <linux/device.h>
 #include <linux/fb.h>
 #include <linux/kernel.h>
@@ -104,6 +105,26 @@ static int jornada_bl_probe(struct platform_device *pdev)
 	struct backlight_properties props;
 	int ret;
 	struct backlight_device *bd;
+
+#ifdef CONFIG_SA1100_JORNADA720_FLASHROM
+	PPSR &= ~(PPC_LDD0 | PPC_LDD1 | PPC_LDD2);
+	PPDR |= PPC_LDD0 | PPC_LDD1 | PPC_LDD2;
+
+	LCCR3 = 0;
+	LCCR2 = 0;
+	LCCR1 = 0;
+	LCCR0 = 0;
+	DBAR1 = 0;
+	DBAR2 = 0;
+
+	PPSR |= PPC_LDD0;
+	mdelay(50);
+	PPSR |= PPC_LDD2;
+	mdelay(50);
+	PPSR |= PPC_LDD1;
+#endif
+
+
 
 	memset(&props, 0, sizeof(struct backlight_properties));
 	props.max_brightness = BL_MAX_BRIGHT;
