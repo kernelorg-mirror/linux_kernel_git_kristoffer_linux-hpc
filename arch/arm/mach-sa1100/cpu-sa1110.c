@@ -107,6 +107,15 @@ static struct sdram_params sdram_tbl[] __initdata = {
 		.twr		= 8,
 		.refresh	= 64000,
 		.cas_latency	= 3,
+	}, {	/* Micron MT48LC128M4A2 */
+		.name		= "MT48LC32M16A2",
+		.rows		= 15,
+		.tck		= 10,
+		.trcd		= 20,
+		.trp		= 20,
+		.twr		= 16,
+		.refresh	= 64000,
+		.cas_latency	= 3,
 	},
 };
 
@@ -375,8 +384,13 @@ static int __init sa1110_clk_init(void)
 
 		if (machine_is_h3100())
 			name = "KM416S4030CT";
+#ifdef CONFIG_SA1100_JORNADA720_FLASHROM
 		if (machine_is_jornada720())
-		        name = "K4S281632B-1H";
+			name = "MT48LC32M16A2";
+#else
+		if (machine_is_jornada720())
+			name = "K4S281632B-1H";
+#endif
 	}
 
 	sdram = sa1110_find_sdram(name);
