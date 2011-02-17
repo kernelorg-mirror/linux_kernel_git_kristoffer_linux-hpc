@@ -60,12 +60,14 @@ static int jornada_bl_update_status(struct backlight_device *bd)
 		ret = jornada_ssp_byte(BRIGHTNESSOFF);
 		if (ret != TXDUMMY) {
 			printk(KERN_INFO "bl : brightness off timeout\n");
-			/* turn off backlight */
-			PPSR &= ~PPC_LDD1;
-			PPDR |= PPC_LDD1;
 			ret = -ETIMEDOUT;
+			goto out;
 		}
-	} else  /* turn on backlight */
+		/* turn off backlight */
+		PPSR &= ~PPC_LDD1;
+		PPDR |= PPC_LDD1;
+	} else {
+		/* turn on backlight */
 		PPSR |= PPC_LDD1;
 
 		/* send command to our mcu */
@@ -87,6 +89,7 @@ static int jornada_bl_update_status(struct backlight_device *bd)
 
 		/* If infact we get an TXDUMMY as output we are happy and dont
 		   make any further comments about it */
+	}
 out:
 	jornada_ssp_end();
 
