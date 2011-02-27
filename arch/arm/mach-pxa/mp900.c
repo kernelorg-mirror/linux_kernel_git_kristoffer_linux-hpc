@@ -195,16 +195,23 @@ static unsigned long mp900_pin_config[] __initdata = {
 
 	GPIO1_RST,	/* RESET pin */
 
-	GPIO2_GPIO | MFP_LPM_CAN_WAKEUP | MFP_LPM_EDGE_RISE,	//? IRQ_GPIO(2)
-	GPIO3_GPIO | MFP_LPM_CAN_WAKEUP | MFP_LPM_EDGE_FALL,	//? IRQ_GPIO(3)
-
-	GPIO4_GPIO | MFP_LPM_EDGE_BOTH,							//? IRQ_GPIO(4)
+	GPIO4_GPIO | MFP_LPM_EDGE_BOTH,				//? IRQ_GPIO(4)
 
 	GPIO6_GPIO | MFP_LPM_CAN_WAKEUP | MFP_LPM_EDGE_FALL,	//? IRQ_GPIO(6)
 
 	MFP_CFG_OUT(GPIO12, AF0, DRIVE_HIGH),	//? output
 
-	GPIO63_GPIO | MFP_LPM_EDGE_FALL,	//? IRQ_GPIO(63)
+	/* USB chip Phillips isp116x */
+	MFP_CFG_OUT(GPIO65, AF0, DRIVE_HIGH),	/* nRESET */
+	/* USB Device Controller */
+	GPIO3_GPIO | MFP_LPM_CAN_WAKEUP,	/* MFP_LPM_EDGE_FALL nINT2 */
+	MFP_CFG_OUT(GPIO60, AF0, DRIVE_LOW),	/* D_WAKEUP */
+	GPIO62_GPIO,				/* D_SUSPEND */
+	/* USB Host Controller */
+	GPIO2_GPIO | MFP_LPM_CAN_WAKEUP,	/* MFP_LPM_EDGE_RISE nINT1 */
+	GPIO61_GPIO,				/* H_SUSPEND */
+	
+	GPIO63_GPIO, // | MFP_LPM_EDGE_FALL,	//? IRQ_GPIO(63)
 
 	MFP_CFG_OUT(GPIO72, AF0, DRIVE_LOW),	//? output
 	MFP_CFG_OUT(GPIO73, AF0, DRIVE_HIGH),	//? output
@@ -260,36 +267,63 @@ static unsigned long mp900_pin_config[] __initdata = {
 
 	/* PWM 0/1 */
 	GPIO16_PWM0_OUT,
+	GPIO17_PWM1_OUT,
 
 	/* I2S audio interface to Wolfson WM8731 */
 	GPIO28_I2S_BITCLK_OUT,	/* BCLK */
 	GPIO29_I2S_SDATA_IN,	/* ADCDAT */
 	GPIO30_I2S_SDATA_OUT,	/* DACDAT */
 	GPIO31_I2S_SYNC,		/**/
-	GPIO32_I2S_SYSCLK,		/**/
+	GPIO32_I2S_SYSCLK,	/* XTI/MCLK */
 
 	/* SSP 1 control interface to Wolfson WM8731 */
 	GPIO23_SSP1_SCLK,
-	GPIO24_SSP1_SFRM,
+	GPIO24_SSP1_SFRM,	/* ADCDAT */
 	GPIO25_SSP1_TXD,
 	GPIO26_SSP1_RXD,
 
-	GPIO61_GPIO,
 };
 
 
-/* USB controller */
+/* isp116x USB controller */
+static void isp116x_hw_reset(void)
+{
+	unsigned long flags;
+	
+	printk(KERN_INFO "isp116x: Hardware reset...");
+
+	local_irq_save(flags);
+
+	GPCR(65) = GPIO_bit(65);	/* clear GPIO65 - activate nRESET */
+	udelay(300);			/* AN10044: nRESET time min 160 uS */
+	GPSR(65) = GPIO_bit(65);	/* set GPIO65 - deactivate nRESET */
+
+	local_irq_restore(flags);
+
+	mdelay(1);
+	printk(" done\n");
+}
 
 static void isp116x_pfm_delay(struct device *dev, int delay)
 {
-	ndelay(delay);
+        /* 400Mhz PXA2 = 2.5ns / instruction */
+
+         int cyc = delay / 5; //10;
+
+         /* 4 Instructions = 4 x 2.5ns = 10ns */
+         __asm__ volatile ("0:\n"
+                 "subs %0, %1, #1\n"
+                 "bge 0b\n"
+                 :"=r" (cyc)
+                 :"0"(cyc)
+         );
 }
 
 static struct isp116x_platform_data isp116x_pfm_data = {
 	.sel15Kres		= 1, /* Enable internal resistors on downstream ports */
 	.oc_enable		= 0, /* On-chip overcurrent protection */
 	.int_act_high		= 1, /* INT output polarity */
-	.int_edge_triggered	= 0, /* INT edge or level triggered */
+	.int_edge_triggered	= 1, /* INT edge or level triggered */
 	.remote_wakeup_enable	= 0, /* Wakeup by devices on usb bus */
 	.delay			= isp116x_pfm_delay,
 };
@@ -297,18 +331,18 @@ static struct isp116x_platform_data isp116x_pfm_data = {
 static struct resource isp116x_pfm_resources[] = {
 	[0] =	{
 		.start	= 0x0d000000,	/* Host data port */
-		.end	= 0x0d000000,
+		.end	= 0x0d000001,
 		.flags	= IORESOURCE_MEM,
 		},
 	[1] =	{
 		.start  = 0x0d000002,	/* Host command port */
-		.end	= 0x0d000002,
+		.end	= 0x0d000003,
 		.flags  = IORESOURCE_MEM,
 		},
 	[2] =	{
-		.start	= IRQ_GPIO(61),
-		.end	= IRQ_GPIO(61),
-		.flags	= IORESOURCE_IRQ | IORESOURCE_IRQ_HIGHLEVEL,
+		.start	= IRQ_GPIO(2),
+		.end	= IRQ_GPIO(2),
+		.flags	= IORESOURCE_IRQ | IORESOURCE_IRQ_HIGHEDGE,
 		},
 };
 
@@ -382,9 +416,9 @@ static struct pxa2xx_spi_master mp900_spi_info = {
 
 static struct spi_board_info spi_board_info[] __initdata = {
 	[0] = {
-			.modalias		= "wm8731",
+			.modalias	= "wm8731",
 			.max_speed_hz	= 1843200,
-			.bus_num		= 1,
+			.bus_num	= 1,
 			.chip_select	= 0,
 	},
 };
@@ -415,17 +449,17 @@ static struct resource flash_resources[] = {
 static struct mtd_partition mp900flash0_partitions[] = {
 	{
 		.name =         "Bootloader",
-		.size =         0x00040000,
+		.size =         0x00080000,
 		.offset =       0,
 		.mask_flags =   MTD_WRITEABLE  /* force read-only */
 	},{
 		.name =         "Kernel",
 		.size =         0x00400000,
-		.offset =       0x00040000,
+		.offset =       0x00080000,
 	},{
 		.name =         "Filesystem",
 		.size =         MTDPART_SIZ_FULL,
-		.offset =       0x00440000
+		.offset =       0x00480000
 	}
 };
 
@@ -500,6 +534,8 @@ static void __init mp900c_init(void)
 
 	pxa2xx_mfp_config(ARRAY_AND_SIZE(mp900_pin_config));
 
+	isp116x_hw_reset();
+	
 	pxa_set_ffuart_info(NULL); /* RS232 connector */
 
 	pxa_set_ficp_info(&mp900_ficp_platform_data);
