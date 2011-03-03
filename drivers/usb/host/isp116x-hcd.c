@@ -1534,6 +1534,8 @@ static struct hc_driver isp116x_hc_driver = {
 
 /*----------------------------------------------------------------*/
 
+#define resource_len(r) (((r)->end - (r)->start) + 1)
+
 static int isp116x_remove(struct platform_device *pdev)
 {
 	struct usb_hcd *hcd = platform_get_drvdata(pdev);
@@ -1548,16 +1550,14 @@ static int isp116x_remove(struct platform_device *pdev)
 
 	iounmap(isp116x->data_reg);
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 1);
-	release_mem_region(res->start, 2);
+	release_mem_region(res->start, resource_len(res));
 	iounmap(isp116x->addr_reg);
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
-	release_mem_region(res->start, 2);
+	release_mem_region(res->start, resource_len(res));
 
 	usb_put_hcd(hcd);
 	return 0;
 }
-
-#define resource_len(r) (((r)->end - (r)->start) + 1)
 
 static int __devinit isp116x_probe(struct platform_device *pdev)
 {
@@ -1593,7 +1593,7 @@ static int __devinit isp116x_probe(struct platform_device *pdev)
 		goto err1;
 	}
 
-	if (!request_mem_region(addr->start, 2, hcd_name)) {
+	if (!request_mem_region(addr->start, resource_len(addr), hcd_name)) {
 		ret = -EBUSY;
 		goto err1;
 	}
@@ -1602,7 +1602,7 @@ static int __devinit isp116x_probe(struct platform_device *pdev)
 		ret = -ENOMEM;
 		goto err2;
 	}
-	if (!request_mem_region(data->start, 2, hcd_name)) {
+	if (!request_mem_region(data->start, resource_len(data), hcd_name)) {
 		ret = -EBUSY;
 		goto err3;
 	}
@@ -1659,11 +1659,11 @@ static int __devinit isp116x_probe(struct platform_device *pdev)
       err5:
 	iounmap(data_reg);
       err4:
-	release_mem_region(data->start, 2);
+	release_mem_region(data->start, resource_len(data));
       err3:
 	iounmap(addr_reg);
       err2:
-	release_mem_region(addr->start, 2);
+	release_mem_region(addr->start, resource_len(addr));
       err1:
 	ERR("init error, %d\n", ret);
 	return ret;
