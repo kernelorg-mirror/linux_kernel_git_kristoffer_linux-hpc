@@ -126,9 +126,9 @@ int psbfb_kms_off_ioctl(struct drm_device *dev, void *data,
 
 	if (drm_psb_no_fb)
 		return 0;
-	console_lock();
+	acquire_console_sem();
 	ret = psbfb_kms_off(dev, 0);
-	console_unlock();
+	release_console_sem();
 
 	return ret;
 }
@@ -161,25 +161,25 @@ int psbfb_kms_on_ioctl(struct drm_device *dev, void *data,
 
 	if (drm_psb_no_fb)
 		return 0;
-	console_lock();
+	acquire_console_sem();
 	ret = psbfb_kms_on(dev, 0);
-	console_unlock();
+	release_console_sem();
 	drm_helper_disable_unused_functions(dev);
 	return ret;
 }
 
 void psbfb_suspend(struct drm_device *dev)
 {
-	console_lock();
+	acquire_console_sem();
 	psbfb_kms_off(dev, 1);
-	console_unlock();
+	release_console_sem();
 }
 
 void psbfb_resume(struct drm_device *dev)
 {
-	console_lock();
+	acquire_console_sem();
 	psbfb_kms_on(dev, 1);
-	console_unlock();
+	release_console_sem();
 	drm_helper_disable_unused_functions(dev);
 }
 
